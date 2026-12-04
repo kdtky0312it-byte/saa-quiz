@@ -47,6 +47,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .tag{display:inline-block;font-size:.75rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 8px;margin-bottom:6px}
 .hidden{display:none}
 .small{font-size:.85rem;color:var(--muted)}
+textarea{width:100%;min-height:90px;font:13px/1.4 ui-monospace,Menlo,monospace;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);word-break:break-all}
+.msg{margin-top:8px;font-size:.9rem}
 </style>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -106,6 +108,20 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     <div class="btns">
       <button id="resetBtn">履歴を消去</button>
     </div>
+  </div>
+
+  <div class="card">
+    <h2>成績の引き継ぎ</h2>
+    <p class="small">別の端末やアプリ（iPhone のホーム画面のアプリ、claude.ai のページ、パソコンのブラウザ）へ成績を移せます。通信は使いません。</p>
+    <b>1. 移す元で書き出す</b>
+    <div class="btns" style="margin-top:6px"><button id="exportBtn">成績のコードを作る</button><button id="copyBtn" class="hidden">コピー</button></div>
+    <textarea id="exportBox" class="hidden" readonly></textarea>
+    <p class="msg" id="exportMsg"></p>
+    <b>2. 移す先で読み込む</b>
+    <textarea id="importBox" placeholder="ここにコードを貼り付け"></textarea>
+    <div class="btns"><button class="primary" id="importBtn">読み込む</button></div>
+    <p class="msg" id="importMsg"></p>
+    <p class="small">読み込むと、いまの成績に合わせて足されます（同じ回の記録は重ならないようにまとめます）。メモアプリやメールに貼って送れば、端末をまたいで移せます。</p>
   </div>
 </section>
 
@@ -988,8 +1004,21 @@ const $=id=>document.getElementById(id);
 const QUESTIONS=Q.map((q,i)=>({id:i,cat:q[0],text:q[1],choices:q[2],answer:q[3],exp:q[4]}));
 const CATS=[...new Set(QUESTIONS.map(q=>q.cat))];
 
-function load(){try{return JSON.parse(localStorage.getItem(KEY))||{runs:[],stats:{}}}catch(e){return{runs:[],stats:{}}}}
-function save(d){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+// runs: 各回の記録（ans に [問題番号, 正解なら1] を持つ）。legacy: ans を持たない古い記録ぶんの問題ごとの成績。
+// stats（問題ごとの正解/不正解の回数）は runs と legacy から毎回計算する。
+function recompute(d){
+  const st={};
+  for(const [id,v] of Object.entries(d.legacy||{}))st[id]={r:v.r,w:v.w};
+  d.runs.forEach(r=>(r.ans||[]).forEach(([id,ok])=>{const x=st[id]||(st[id]={r:0,w:0});ok?x.r++:x.w++}));
+  d.stats=st;return d;
+}
+function normalize(d){
+  if(!d||!Array.isArray(d.runs))d={runs:[]};
+  if(!d.legacy)d.legacy=d.stats||{};
+  return recompute(d);
+}
+function load(){try{return normalize(JSON.parse(localStorage.getItem(KEY)))}catch(e){return normalize(null)}}
+function save(d){try{localStorage.setItem(KEY,JSON.stringify({runs:d.runs,legacy:d.legacy}))}catch(e){}}
 let data=load();
 
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -1033,7 +1062,7 @@ function renderHome(){
 let resetArmed=false;
 $("resetBtn").onclick=()=>{
   if(!resetArmed){resetArmed=true;$("resetBtn").textContent="もう一度押すと消去します";setTimeout(()=>{resetArmed=false;$("resetBtn").textContent="履歴を消去"},4000);return}
-  resetArmed=false;$("resetBtn").textContent="履歴を消去";data={runs:[],stats:{}};save(data);renderHome();
+  resetArmed=false;$("resetBtn").textContent="履歴を消去";data=normalize(null);save(data);renderHome();
 };
 
 // ---------- 出題 ----------
@@ -1087,9 +1116,9 @@ function finish(){
   const correct=answered.filter(x=>x.pick===x.q.answer).length;
   const byCat={};
   answered.forEach(x=>{const ok=x.pick===x.q.answer;const c=byCat[x.q.cat]||(byCat[x.q.cat]={c:0,t:0});c.t++;if(ok)c.c++;
-    const s=data.stats[x.q.id]||(data.stats[x.q.id]={r:0,w:0});ok?s.r++:s.w++;});
-  data.runs.push({date:Date.now(),total:answered.length,correct,cats:byCat});
-  save(data);
+  });
+  data.runs.push({date:Date.now(),total:answered.length,correct,cats:byCat,ans:answered.map(x=>[x.q.id,x.pick===x.q.answer?1:0])});
+  recompute(data);save(data);
   S.answered=answered;
   const p=pct(correct,answered.length);
   $("rRate").innerHTML=`<span class="${p>=72?"pass":"fail"}">${p}%</span>`;
@@ -1108,6 +1137,44 @@ function renderReview(){
 $("onlyWrong").onchange=renderReview;
 $("retryWrongBtn").onclick=()=>start(shuffle(S.answered.filter(x=>x.pick!==x.q.answer).map(x=>x.q)));
 $("homeBtn").onclick=()=>{show("home");renderHome()};
+
+// ---------- 成績の引き継ぎ ----------
+function toCode(d){const json=JSON.stringify({v:1,runs:d.runs,legacy:d.legacy});const bytes=new TextEncoder().encode(json);let bin="";bytes.forEach(b=>bin+=String.fromCharCode(b));return "SAA1:"+btoa(bin)}
+function fromCode(code){
+  code=code.replace(/\s+/g,"");
+  if(!code.startsWith("SAA1:"))throw new Error("format");
+  const bin=atob(code.slice(5));const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+  const d=JSON.parse(new TextDecoder().decode(bytes));
+  if(!d||!Array.isArray(d.runs))throw new Error("format");
+  d.runs=d.runs.filter(r=>r&&typeof r.date==="number"&&typeof r.total==="number"&&typeof r.correct==="number")
+    .map(r=>({date:r.date,total:r.total,correct:r.correct,cats:r.cats&&typeof r.cats==="object"?r.cats:{},ans:Array.isArray(r.ans)?r.ans.filter(a=>Array.isArray(a)&&Number.isInteger(a[0])&&a[0]>=0&&a[0]<QUESTIONS.length).map(a=>[a[0],a[1]?1:0]):undefined}));
+  const lg={};for(const [id,v] of Object.entries(d.legacy||{})){if(QUESTIONS[+id]&&v)lg[id]={r:+v.r||0,w:+v.w||0}}
+  d.legacy=lg;return d;
+}
+function merge(a,b){
+  const key=r=>r.date+"/"+r.total+"/"+r.correct;
+  const m=new Map();[...a.runs,...b.runs].forEach(r=>{if(!m.has(key(r)))m.set(key(r),r)});
+  const lg={};[a.legacy,b.legacy].forEach(L=>{for(const [id,v] of Object.entries(L||{})){const x=lg[id]||(lg[id]={r:0,w:0});x.r=Math.max(x.r,v.r);x.w=Math.max(x.w,v.w)}});
+  return recompute({runs:[...m.values()].sort((x,y)=>x.date-y.date),legacy:lg});
+}
+$("exportBtn").onclick=()=>{
+  const box=$("exportBox");box.value=toCode(data);box.classList.remove("hidden");$("copyBtn").classList.remove("hidden");
+  $("exportMsg").textContent=`${data.runs.length} 回分の成績のコードを作りました。コピーして、移す先の「読み込む」に貼り付けてください。`;
+};
+$("copyBtn").onclick=async()=>{
+  const box=$("exportBox");
+  try{await navigator.clipboard.writeText(box.value);$("exportMsg").textContent="コピーしました。"}
+  catch(e){box.focus();box.select();box.setSelectionRange(0,box.value.length);$("exportMsg").textContent="自動でコピーできませんでした。コードを選択したので、長押しして「コピー」してください。"}
+};
+$("importBtn").onclick=()=>{
+  const msg=$("importMsg");
+  let inc;
+  try{inc=fromCode($("importBox").value)}catch(e){msg.textContent="コードを読み取れませんでした。「SAA1:」から最後まで、全部を貼り付けてください。";msg.className="msg fail";return}
+  const before=data.runs.length;
+  data=merge(data,inc);save(data);renderHome();
+  msg.textContent=`読み込みました。実施履歴が ${before} 回 → ${data.runs.length} 回になりました。`;msg.className="msg pass";
+  $("importBox").value="";
+};
 
 renderHome();
 })();

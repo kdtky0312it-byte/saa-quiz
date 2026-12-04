@@ -1,5 +1,5 @@
 // ページ一式を端末に保存し、通信がなくても開けるようにする
-const CACHE = "saa-quiz-b99c3446c9e6";
+const CACHE = "saa-quiz-d097613979a9";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
