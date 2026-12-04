@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AWS SAA 問題集</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1d2330;--muted:#677084;--line:#e2e5eb;--accent:#2563eb;--ok:#15803d;--okbg:#e9f7ee;--ng:#b91c1c;--ngbg:#fdecec}
+@media (prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1d2129;--text:#e6e9ef;--muted:#9aa3b5;--line:#2e3440;--accent:#6b9bff;--ok:#4ade80;--okbg:#16301f;--ng:#f87171;--ngbg:#3a1c1c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;line-height:1.7}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:1.35rem;margin:8px 0 4px}
+h2{font-size:1.1rem;margin:0 0 12px}
+.sub{color:var(--muted);font-size:.9rem;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+label.row{display:flex;gap:10px;align-items:center;margin:6px 0}
+select,button{font:inherit}
+select{padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+button{cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:10px 16px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.choice:disabled{opacity:1;color:var(--text)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:2px 12px}
+.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem;margin-bottom:8px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:14px}
+.bar>div{height:100%;background:var(--accent)}
+.qtext{font-size:1.02rem;margin-bottom:14px;white-space:pre-wrap}
+.choice{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px}
+.choice b{display:inline-block;width:1.6em}
+.choice.ok{background:var(--okbg);border-color:var(--ok)}
+.choice.ng{background:var(--ngbg);border-color:var(--ng)}
+.fb{margin-top:12px;padding:12px 14px;border-radius:10px;font-size:.95rem}
+.fb.ok{background:var(--okbg)}.fb.ng{background:var(--ngbg)}
+.fb strong{display:block;margin-bottom:4px}
+.big{font-size:2.4rem;font-weight:700;margin:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+.stats .n{font-size:1.4rem;font-weight:700}
+.stats .l{color:var(--muted);font-size:.8rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.pass{color:var(--ok);font-weight:600}.fail{color:var(--ng);font-weight:600}
+.rev{border-top:1px solid var(--line);padding:12px 0}
+.rev .ans{font-size:.9rem;color:var(--muted)}
+.tag{display:inline-block;font-size:.75rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 8px;margin-bottom:6px}
+.hidden{display:none}
+.small{font-size:.85rem;color:var(--muted)}
+</style>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SAA 問題集">
+<meta name="theme-color" content="#2563eb">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+</head>
+<body>
+<main>
+<h1>AWS SAA 問題集</h1>
+<p class="sub">ソリューションアーキテクト – アソシエイト（SAA-C03）対策 四択問題 / オフライン対応</p>
+
+<!-- ホーム -->
+<section id="home">
+  <div class="card">
+    <h2>出題の設定</h2>
+    <label class="row">問題数
+      <select id="count">
+        <option value="10">10 問</option>
+        <option value="20" selected>20 問</option>
+        <option value="30">30 問</option>
+        <option value="65">65 問（本番と同じ数）</option>
+        <option value="0">全問</option>
+      </select>
+    </label>
+    <label class="row">出題範囲
+      <select id="source">
+        <option value="all">すべての問題</option>
+        <option value="unseen">まだ解いていない問題</option>
+        <option value="weak">間違えたことのある問題</option>
+      </select>
+    </label>
+    <label class="row">答え合わせ
+      <select id="mode">
+        <option value="each">1 問ごとに正解と解説を表示</option>
+        <option value="end">最後にまとめて表示（模試モード）</option>
+      </select>
+    </label>
+    <div style="margin-top:10px">分野</div>
+    <div class="cats" id="cats"></div>
+    <div class="btns">
+      <button class="primary" id="startBtn">開始する</button>
+    </div>
+    <p class="small" id="poolInfo"></p>
+  </div>
+
+  <div class="card">
+    <h2>これまでの成績</h2>
+    <div class="stats" id="totals"></div>
+    <div id="catStats" style="margin-top:14px"></div>
+  </div>
+
+  <div class="card">
+    <h2>実施履歴</h2>
+    <div id="history"></div>
+    <div class="btns">
+      <button id="resetBtn">履歴を消去</button>
+    </div>
+  </div>
+</section>
+
+<!-- 問題 -->
+<section id="quiz" class="hidden">
+  <div class="card">
+    <div class="meta"><span id="qpos"></span><span id="qscore"></span></div>
+    <div class="bar"><div id="qbar"></div></div>
+    <span class="tag" id="qcat"></span>
+    <div class="qtext" id="qtext"></div>
+    <div id="choices"></div>
+    <div id="feedback"></div>
+    <div class="btns">
+      <button class="primary" id="nextBtn" disabled>次へ</button>
+      <button id="quitBtn">中断して結果を見る</button>
+    </div>
+  </div>
+</section>
+
+<!-- 結果 -->
+<section id="result" class="hidden">
+  <div class="card">
+    <h2>今回の結果</h2>
+    <p class="big" id="rRate"></p>
+    <p id="rSummary"></p>
+    <div id="rCats"></div>
+    <div class="btns">
+      <button class="primary" id="retryWrongBtn">間違えた問題だけ解き直す</button>
+      <button id="homeBtn">ホームに戻る</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>問題の振り返り</h2>
+    <label class="row"><input type="checkbox" id="onlyWrong" checked> 間違えた問題だけ表示</label>
+    <div id="review"></div>
+  </div>
+</section>
+</main>
+
+<script>
+const Q=[];
+const SEC="セキュアなアーキテクチャ";
+const RES="弾力性に優れたアーキテクチャ";
+const PERF="高パフォーマンスなアーキテクチャ";
+const COST="コスト最適化アーキテクチャ";
+// 分野1：セキュアなアーキテクチャの設計
+Q.push(
+[SEC,"EC2 インスタンス上のアプリケーションから S3 バケットにアクセスさせたい。認証情報の管理を最も安全に行う方法はどれか。",
+["IAM ユーザーのアクセスキーをアプリケーションの設定ファイルに保存する","IAM ロールを作成し、インスタンスプロファイルとして EC2 にアタッチする","ルートユーザーのアクセスキーを環境変数に設定する","S3 バケットをパブリックにしてアクセスキーを不要にする"],1,
+"EC2 には IAM ロール（インスタンスプロファイル）を付与する。一時的な認証情報が自動でローテーションされ、長期のアクセスキーを保存する必要がない。"],
+[SEC,"RDS for MySQL のデータベース認証情報をアプリケーションのコードに書かずに管理し、自動でローテーションしたい。最適なサービスはどれか。",
+["AWS Secrets Manager","AWS Systems Manager Parameter Store の標準パラメータ","AWS KMS","Amazon S3 の暗号化オブジェクト"],0,
+"Secrets Manager は RDS などの認証情報を Lambda を使って自動ローテーションする機能を持つ。Parameter Store は保管はできるが組み込みの自動ローテーションはない。"],
+[SEC,"S3 バケットに保存されるすべてのオブジェクトを暗号化し、さらに暗号鍵の使用履歴を CloudTrail で監査したい。どの暗号化方式を選ぶべきか。",
+["SSE-S3（S3 マネージドキー）","SSE-KMS（AWS KMS キー）","クライアント側で暗号化しない","SSE-C（顧客提供キー）"],1,
+"SSE-KMS を使うと KMS キーの使用が CloudTrail に記録され、キーポリシーによるアクセス制御も可能になる。"],
+[SEC,"プライベートサブネットの EC2 インスタンスが、インターネットを経由せずに S3 にアクセスできるようにしたい。追加コストを最小限にする方法はどれか。",
+["NAT ゲートウェイを作成する","S3 用のゲートウェイ型 VPC エンドポイントを作成する","S3 用のインターフェイス型 VPC エンドポイントを作成する","インターネットゲートウェイを作成しパブリック IP を付与する"],1,
+"S3 と DynamoDB はゲートウェイ型 VPC エンドポイントに対応しており、追加料金がかからない。ルートテーブルにエントリが追加される。"],
+[SEC,"セキュリティグループとネットワーク ACL の違いとして正しいものはどれか。",
+["セキュリティグループはステートレス、ネットワーク ACL はステートフルである","セキュリティグループはステートフルで許可ルールのみ、ネットワーク ACL はステートレスで許可と拒否のルールを持つ","どちらもサブネット単位で適用される","ネットワーク ACL はインスタンス単位で適用される"],1,
+"セキュリティグループはインスタンス（ENI）単位・ステートフル・許可のみ。ネットワーク ACL はサブネット単位・ステートレス・許可と拒否、番号順に評価される。"],
+[SEC,"特定の IP アドレスからの攻撃を受けているため、VPC 内のサブネットへの通信をその IP からだけ拒否したい。最も適切な方法はどれか。",
+["セキュリティグループに拒否ルールを追加する","ネットワーク ACL にその IP の拒否ルールを追加する","ルートテーブルからルートを削除する","IAM ポリシーで拒否する"],1,
+"セキュリティグループには拒否ルールを書けない。明示的な拒否はネットワーク ACL で行う（ALB/CloudFront の前段なら AWS WAF も可）。"],
+[SEC,"Web アプリケーションを SQL インジェクションやクロスサイトスクリプティングから保護したい。ALB の前で使えるサービスはどれか。",
+["AWS Shield Standard","AWS WAF","Amazon GuardDuty","Amazon Inspector"],1,
+"AWS WAF は ALB、CloudFront、API Gateway、AppSync などに関連付けて、SQLi や XSS などのレイヤー7攻撃をルールで遮断する。"],
+[SEC,"大規模な DDoS 攻撃への高度な保護と、攻撃時の AWS の対応チーム（SRT）による支援、およびスケーリング費用の保護を受けたい。どのサービスを使うべきか。",
+["AWS Shield Advanced","AWS Shield Standard","AWS WAF のみ","Amazon Macie"],0,
+"Shield Advanced は有料で、DDoS 対応チームの支援、攻撃によるスケールアウト費用の補償、詳細な可視化を提供する。Standard は全顧客に無料で自動適用される。"],
+[SEC,"AWS アカウント内の悪意のある活動や不正な動作（不審な API 呼び出しや暗号通貨マイニングなど）を、VPC フローログや CloudTrail、DNS ログから継続的に検出したい。どのサービスが適切か。",
+["Amazon Inspector","Amazon GuardDuty","AWS Config","Amazon Macie"],1,
+"GuardDuty は CloudTrail、VPC フローログ、DNS ログなどを機械学習で分析する脅威検出サービス。エージェント不要で有効化するだけで使える。"],
+[SEC,"S3 バケットに保存されたデータの中から、クレジットカード番号などの個人情報（PII）を自動で検出したい。どのサービスを使うべきか。",
+["Amazon Macie","Amazon GuardDuty","AWS Shield","Amazon Detective"],0,
+"Macie は機械学習とパターンマッチで S3 内の機密データ（PII など）を検出・分類する。"],
+[SEC,"EC2 インスタンスと コンテナイメージのソフトウェアの脆弱性（CVE）や意図しないネットワーク到達性を自動でスキャンしたい。どのサービスが適切か。",
+["Amazon Inspector","AWS Trusted Advisor","Amazon GuardDuty","AWS Artifact"],0,
+"Amazon Inspector は EC2、ECR のコンテナイメージ、Lambda 関数の脆弱性を継続的にスキャンする。"],
+[SEC,"複数の AWS アカウントを管理しており、どのアカウントでも特定のリージョン以外のリソース作成を禁止したい。最も効率的な方法はどれか。",
+["各アカウントの IAM ユーザーにポリシーを付ける","AWS Organizations のサービスコントロールポリシー（SCP）を使う","AWS Config ルールで検出して手動で削除する","各アカウントで CloudTrail を有効にする"],1,
+"SCP は組織や OU 単位で、アカウント内のすべての IAM プリンシパル（ルートユーザー含む）が使える権限の上限を設定する。"],
+[SEC,"別の AWS アカウントのユーザーに、自分のアカウントの S3 バケットへの読み取りアクセスを許可したい。最も適切な方法はどれか（2 つの方法のうち一般的なもの）。",
+["自分のアカウントに IAM ユーザーを作成しパスワードを共有する","クロスアカウントで引き受け可能な IAM ロールを作成するか、バケットポリシーで相手アカウントを許可する","バケットをパブリックにする","ルートユーザーの認証情報を共有する"],1,
+"クロスアカウントアクセスは、信頼ポリシーを持つ IAM ロールを相手に引き受けさせる（AssumeRole）か、リソースベースポリシー（バケットポリシー）で相手アカウントを許可する。"],
+[SEC,"企業の既存の Active Directory のユーザーで、複数の AWS アカウントにシングルサインオンしたい。最も適切なサービスはどれか。",
+["IAM ユーザーを全員分作成する","AWS IAM Identity Center（旧 AWS SSO）を外部 ID プロバイダーや AD と連携する","Amazon Cognito ユーザープール","AWS Directory Service の Simple AD のみ"],1,
+"IAM Identity Center は Organizations 配下の複数アカウントへの SSO を一元管理でき、AD や SAML 2.0 の IdP と連携できる。"],
+[SEC,"モバイルアプリのエンドユーザーがサインアップ・サインインし、Google などのソーシャル ID でもログインできるようにしたい。どのサービスを使うべきか。",
+["Amazon Cognito ユーザープール","IAM ユーザー","AWS IAM Identity Center","AWS STS の AssumeRole を直接呼ぶ"],0,
+"Cognito ユーザープールはアプリ利用者のディレクトリとして、サインアップ・サインイン、ソーシャル ID 連携、MFA を提供する。AWS リソースへの一時認証情報が必要なら ID プールを組み合わせる。"],
+[SEC,"AWS アカウント内のすべての API 呼び出しを記録し、誰がいつどのリソースを変更したかを監査したい。どのサービスを使うべきか。",
+["Amazon CloudWatch Metrics","AWS CloudTrail","VPC フローログ","AWS X-Ray"],1,
+"CloudTrail は API 呼び出し（誰が、いつ、どこから、何を）を記録する。組織全体の証跡を S3 に集約することもできる。"],
+[SEC,"リソースの設定変更履歴を記録し、「S3 バケットがパブリックになっていないか」などの規則への準拠状況を継続的に評価したい。どのサービスが適切か。",
+["AWS Config","AWS CloudTrail","Amazon Inspector","AWS Trusted Advisor"],0,
+"AWS Config はリソースの構成と変更履歴を記録し、Config ルールで準拠状況を評価する。自動修復（SSM Automation）とも連携できる。"],
+[SEC,"S3 バケット内のオブジェクトが、一定期間誰にも（ルートユーザーも含めて）削除・上書きできないようにしたい。規制要件に対応する設定はどれか。",
+["バージョニングのみを有効にする","S3 オブジェクトロックをコンプライアンスモードで有効にする","S3 オブジェクトロックをガバナンスモードで有効にする","MFA Delete のみを有効にする"],1,
+"オブジェクトロックのコンプライアンスモードは保持期間中、ルートユーザーを含め誰も削除や保持期間の短縮ができない。ガバナンスモードは特別な権限があれば解除できる。"],
+[SEC,"S3 バケットのオブジェクトを CloudFront 経由でのみ配信し、S3 の URL に直接アクセスされないようにしたい。推奨される方法はどれか。",
+["S3 バケットをパブリックにする","オリジンアクセスコントロール（OAC）を設定し、バケットポリシーで CloudFront からのアクセスのみを許可する","S3 の静的ウェブサイトホスティングを有効にする","IAM ユーザーを CloudFront に設定する"],1,
+"OAC（旧 OAI の後継）を使い、バケットポリシーで当該ディストリビューションからのリクエストだけを許可する。バケットはプライベートのままにできる。"],
+[SEC,"有料会員だけが限られた期間、S3 上の特定の動画ファイルをダウンロードできるようにしたい。最も簡単な方法はどれか。",
+["署名付き URL（presigned URL）を有効期限付きで発行する","バケットをパブリックにし URL を秘密にする","会員ごとに IAM ユーザーを作る","S3 Transfer Acceleration を有効にする"],0,
+"署名付き URL は発行者の権限で、期限付きでオブジェクトへのアクセスを許可する。CloudFront 経由なら CloudFront の署名付き URL/Cookie を使う。"],
+[SEC,"AWS KMS のカスタマーマネージドキーについて正しい説明はどれか。",
+["キーマテリアルを AWS から取り出してエクスポートできる","キーポリシーでアクセス制御でき、自動キーローテーションを有効にできる","1 つのキーで暗号化できるデータは 4KB までなので大きなデータには使えない","リージョンをまたいで同じキーが自動的に使える"],1,
+"カスタマーマネージドキーはキーポリシーで利用者を制御し、自動ローテーションを設定できる。大きなデータはエンベロープ暗号化（データキー）で扱う。キーは原則リージョン単位（マルチリージョンキーを除く）。"],
+[SEC,"規制要件により、暗号鍵をシングルテナントの専用ハードウェア（FIPS 140-2 レベル 3 検証済み）で自社が完全に管理する必要がある。どのサービスを使うべきか。",
+["AWS KMS の AWS マネージドキー","AWS CloudHSM","AWS Secrets Manager","AWS Certificate Manager"],1,
+"CloudHSM は専用の HSM を提供し、鍵は顧客のみが管理する。KMS はマルチテナントのマネージドサービス。"],
+[SEC,"ALB で HTTPS を終端したい。SSL/TLS 証明書を無料で発行し、自動更新したい場合に使うサービスはどれか。",
+["AWS Certificate Manager（ACM）","AWS KMS","AWS CloudHSM","IAM のサーバー証明書のみ"],0,
+"ACM は ALB、CloudFront、API Gateway などで使う公開証明書を無料で発行・自動更新する。CloudFront で使う証明書は us-east-1 で発行する必要がある。"],
+[SEC,"IAM ポリシーの評価ロジックについて正しいものはどれか。",
+["明示的な許可は明示的な拒否より優先される","明示的な拒否は、どこかに許可があっても常に優先される","何も指定がなければ許可される","SCP で許可されていれば IAM ポリシーは不要である"],1,
+"評価はデフォルト拒否から始まり、明示的な許可があれば許可、ただし明示的な拒否が 1 つでもあれば拒否となる。SCP は上限であり、別途 IAM ポリシーでの許可が必要。"],
+[SEC,"開発者に IAM ユーザーやロールを作成する権限を与えたいが、自分たちより強い権限を持つロールを作れないようにしたい。使う機能はどれか。",
+["アクセス許可の境界（Permissions Boundary）","サービスコントロールポリシーの許可リストのみ","IAM グループ","リソースベースポリシー"],0,
+"Permissions Boundary は IAM エンティティが持てる最大の権限を設定する。委任時の権限昇格を防ぐのに使う。"],
+[SEC,"VPC 内の EC2 インスタンス間でやり取りされる通信のメタデータ（送信元・宛先 IP、ポート、許可/拒否）を記録して調査したい。どの機能を使うべきか。",
+["VPC フローログ","AWS CloudTrail","Amazon CloudWatch Logs Insights のみ","AWS X-Ray"],0,
+"VPC フローログは VPC、サブネット、ENI 単位で IP トラフィックの情報を CloudWatch Logs や S3 に記録する。パケットの中身は記録しない。"],
+[SEC,"EBS ボリュームの暗号化について正しいものはどれか。",
+["暗号化されていないボリュームをそのまま暗号化に切り替えられる","暗号化されていないボリュームは、スナップショットを取り、暗号化を指定してコピーし、そこから新しいボリュームを作る","EBS は暗号化に対応していない","暗号化するとスナップショットは取れなくなる"],1,
+"既存の非暗号化ボリュームを直接暗号化することはできない。スナップショットを暗号化コピーして復元する。アカウント単位で新規ボリュームのデフォルト暗号化も設定できる。"],
+[SEC,"既存の暗号化されていない RDS インスタンスを暗号化したい。正しい手順はどれか。",
+["RDS コンソールで暗号化オプションをオンにする","スナップショットを作成し、暗号化を指定してコピーし、暗号化されたスナップショットから復元する","リードレプリカを暗号化して作成する","パラメータグループを変更する"],1,
+"RDS は作成後に暗号化を有効化できない。暗号化スナップショットのコピーから新しいインスタンスを復元する。"],
+[SEC,"セキュリティ担当者は、GuardDuty、Inspector、Macie などの検出結果を複数アカウントにまたがって 1 か所で集約し、セキュリティ標準への準拠スコアを確認したい。どのサービスを使うべきか。",
+["AWS Security Hub","Amazon Detective","AWS Config のみ","AWS Audit Manager のみ"],0,
+"Security Hub は各セキュリティサービスの検出結果を集約し、CIS や AWS 基礎セキュリティのベストプラクティスなどの標準で自動チェックする。"],
+[SEC,"踏み台サーバー（バスチオンホスト）を使わずに、SSH ポートを開けずにプライベートサブネットの EC2 にシェルでアクセスしたい。どの方法が適切か。",
+["AWS Systems Manager Session Manager","パブリック IP を付けて 22 番ポートを開放する","Direct Connect を契約する","NAT ゲートウェイ経由で SSH する"],0,
+"Session Manager は SSM エージェント経由でアクセスでき、インバウンドポートの開放や鍵管理が不要。操作ログも記録できる。"],
+[SEC,"三層構成の Web アプリケーションで、データベース層の EC2 へは アプリケーション層からの接続だけを許可したい。最も管理しやすい設定はどれか。",
+["DB 層のセキュリティグループのインバウンドに、アプリ層のセキュリティグループ ID を送信元として指定する","アプリ層の各インスタンスのプライベート IP を 1 つずつ登録する","0.0.0.0/0 からの 3306 を許可する","ネットワーク ACL だけで制御する"],0,
+"セキュリティグループは送信元に別のセキュリティグループを指定できる。インスタンスが増減しても設定変更が不要になる。"],
+[SEC,"S3 バケットへのアクセスを、特定の VPC エンドポイント経由のリクエストのみに制限したい。どの方法を使うべきか。",
+["バケットポリシーで aws:SourceVpce 条件キーを使って制限する","セキュリティグループを S3 に付ける","ネットワーク ACL で S3 の IP を許可する","S3 のアクセスポイントを削除する"],0,
+"バケットポリシーの aws:SourceVpce（または aws:SourceVpc）条件で、指定のエンドポイント以外からのアクセスを拒否できる。"],
+[SEC,"アカウント内のすべての S3 バケットで、誤ってパブリックアクセスが許可されないようにしたい。最も簡単で確実な設定はどれか。",
+["アカウントレベルで S3 ブロックパブリックアクセスを有効にする","バケットごとに ACL を確認する","CloudFront を使う","S3 Intelligent-Tiering を有効にする"],0,
+"S3 ブロックパブリックアクセスをアカウント単位で有効にすると、バケットポリシーや ACL によるパブリック公開を一括で防止できる。"],
+[SEC,"API Gateway の REST API へのアクセスを、Cognito ユーザープールでログインしたユーザーだけに制限したい。最も簡単な方法はどれか。",
+["Cognito ユーザープールオーソライザーを設定する","API キーのみで制御する","VPC エンドポイントを作成する","WAF でユーザー名を判定する"],0,
+"API Gateway は Cognito ユーザープールオーソライザーで JWT を検証できる。独自ロジックが必要なら Lambda オーソライザーを使う。"],
+[SEC,"オンプレミスのデータセンターと VPC の間の通信を、インターネット上で暗号化して素早く接続したい。最も短期間で構築できる方法はどれか。",
+["AWS Site-to-Site VPN","AWS Direct Connect","VPC ピアリング","AWS Transit Gateway のみ"],0,
+"Site-to-Site VPN は IPsec でインターネット経由の暗号化接続を数分〜数時間で構築できる。Direct Connect は専用線で帯域・安定性に優れるが導入に数週間かかる。"],
+[SEC,"Direct Connect の接続は暗号化されていない。専用線の利点を活かしつつ通信を暗号化するにはどうすればよいか。",
+["Direct Connect 上で Site-to-Site VPN（IPsec）を張る","Direct Connect を 2 本にする","CloudFront を前段に置く","S3 Transfer Acceleration を使う"],0,
+"Direct Connect のパブリック VIF（または Transit VIF）上で IPsec VPN を構築すると、専用線の安定性と暗号化を両立できる（対応ロケーションでは MACsec も選択肢）。"]
+);
+
+// 分野2：弾力性に優れたアーキテクチャの設計
+Q.push(
+[RES,"RDS for PostgreSQL で、アベイラビリティーゾーン（AZ）の障害時にも自動でフェイルオーバーさせたい。どの設定を使うべきか。",
+["リードレプリカを同じ AZ に作成する","マルチ AZ 配置を有効にする","自動バックアップの保持期間を延ばす","インスタンスサイズを大きくする"],1,
+"マルチ AZ 配置では別 AZ にスタンバイが同期レプリケーションされ、障害時に DNS が自動で切り替わる。スタンバイは読み取りには使えない（マルチ AZ DB クラスターを除く）。"],
+[RES,"RDS のリードレプリカとマルチ AZ スタンバイの違いとして正しいものはどれか。",
+["リードレプリカは同期レプリケーション、スタンバイは非同期である","リードレプリカは非同期で読み取り負荷分散に使い、マルチ AZ スタンバイは同期で可用性のために使う","どちらも読み取りに使える","どちらも自動フェイルオーバーする"],1,
+"リードレプリカは非同期レプリケーションで読み取りスケーリング用（手動で昇格可）。マルチ AZ は同期レプリケーションで高可用性用。"],
+[RES,"Web アプリケーションの EC2 インスタンスを、負荷に応じて増減させ、かつ 1 つの AZ が停止してもサービスを継続したい。最適な構成はどれか。",
+["1 つの AZ に大きなインスタンスを 1 台置く","複数 AZ にまたがる Auto Scaling グループを ALB の背後に置く","複数リージョンに 1 台ずつ手動で配置する","スポットインスタンスを 1 台使う"],1,
+"複数 AZ の Auto Scaling グループ + ALB が基本形。ヘルスチェックで異常なインスタンスは自動で置き換えられる。"],
+[RES,"注文処理システムで、Web 層とバックエンド処理を疎結合にし、バックエンドが一時停止してもリクエストを失わないようにしたい。どのサービスが適切か。",
+["Amazon SQS","Amazon SNS のみ","Amazon ElastiCache","AWS Step Functions のみ"],0,
+"SQS キューにメッセージを溜めることで、処理側が停止・遅延してもメッセージは保持される（最大 14 日）。プロデューサーとコンシューマーを疎結合にできる。"],
+[RES,"SQS のメッセージ処理で、注文の順序を厳密に守り、重複処理も防ぎたい。どのキューを使うべきか。",
+["標準キュー","FIFO キュー","遅延キュー","デッドレターキューのみ"],1,
+"FIFO キューは順序保証と 1 回だけの処理（重複排除）を提供する。標準キューはほぼ無制限のスループットだが、順序はベストエフォートで少なくとも 1 回の配信。"],
+[RES,"SQS のコンシューマーが何度処理しても失敗するメッセージを分離し、後で調査したい。使う機能はどれか。",
+["可視性タイムアウトを 0 にする","デッドレターキュー（DLQ）を設定する","ロングポーリングを有効にする","メッセージ保持期間を 1 分にする"],1,
+"maxReceiveCount を超えて受信されたメッセージを DLQ に移すことで、問題のあるメッセージを隔離できる。"],
+[RES,"SQS で、コンシューマーがメッセージを処理している最中に、同じメッセージが他のコンシューマーに再配信されてしまう。処理には通常 2 分かかる。どう対処すべきか。",
+["可視性タイムアウトを処理時間より長くする","メッセージ保持期間を短くする","ショートポーリングに変更する","キューを FIFO に変える"],0,
+"受信されたメッセージは可視性タイムアウトの間だけ他のコンシューマーから見えなくなる。処理時間より短いと再配信される。"],
+[RES,"1 つのイベント（例：新規注文）を、メール通知・在庫システム・分析システムの 3 つに同時に配信し、それぞれが独立して処理できるようにしたい。最適な構成はどれか。",
+["SNS トピックに 3 つの SQS キューをサブスクライブさせる（ファンアウト）","1 つの SQS キューを 3 つのシステムで共有する","3 つのシステムを直接 API で呼ぶ","S3 にファイルを置いて各システムがポーリングする"],0,
+"SNS + SQS のファンアウトにより、1 つのメッセージが複数キューに複製され、各システムは独立して自分のペースで処理できる。"],
+[RES,"Route 53 で、プライマリリージョンの ALB に障害が起きたときに、自動でセカンダリリージョンのサイトへ切り替えたい。どのルーティングポリシーを使うべきか。",
+["シンプルルーティング","フェイルオーバールーティングとヘルスチェック","位置情報ルーティング","複数値回答ルーティングのみ"],1,
+"フェイルオーバールーティングはプライマリのヘルスチェックが失敗するとセカンダリのレコードを返す（アクティブ-パッシブ）。"],
+[RES,"災害対策（DR）戦略のうち、RTO/RPO が最も短く、コストが最も高いものはどれか。",
+["バックアップと復元","パイロットライト","ウォームスタンバイ","マルチサイト アクティブ/アクティブ"],3,
+"コストと RTO/RPO の関係：バックアップと復元（安い・遅い）→ パイロットライト → ウォームスタンバイ → マルチサイト（高い・ほぼゼロ）。"],
+[RES,"DR 戦略として、DR リージョンではデータベースのレプリケーションだけを常に動かし、アプリケーションサーバーは停止（または AMI のみ用意）しておき、災害時に起動したい。この戦略はどれか。",
+["バックアップと復元","パイロットライト","ウォームスタンバイ","マルチサイト"],1,
+"パイロットライトは中核（データ）だけを常時稼働させ、その他は災害時に起動・スケールする。ウォームスタンバイは縮小版の環境全体を常時稼働させる。"],
+[RES,"Aurora のグローバルデータベースの特徴として正しいものはどれか。",
+["リージョン間のレプリケーション遅延は通常 1 秒未満で、セカンダリリージョンを昇格させて DR に使える","すべてのリージョンで書き込みができる","1 つの AZ にしかデータを保存しない","リードレプリカは作れない"],0,
+"Aurora Global Database はストレージレベルで複数のセカンダリリージョンに通常 1 秒未満でレプリケーションし、RPO 秒単位・RTO 分単位の DR を実現する。書き込みはプライマリリージョンのみ（書き込み転送機能はある）。"],
+[RES,"Aurora のストレージの耐久性について正しいものはどれか。",
+["1 つの AZ に 2 つのコピーを保持する","3 つの AZ に合計 6 つのコピーを保持する","コピーは保持せずバックアップのみ","2 つのリージョンに自動で複製する"],1,
+"Aurora は 3 AZ に 6 つのデータコピーを持ち、2 つ失っても書き込み、3 つ失っても読み取りが可能。"],
+[RES,"DynamoDB テーブルを複数のリージョンで読み書きでき、リージョン障害時も継続して使えるようにしたい。どの機能を使うべきか。",
+["DynamoDB Accelerator（DAX）","DynamoDB グローバルテーブル","DynamoDB Streams のみ","ポイントインタイムリカバリ"],1,
+"グローバルテーブルはマルチリージョン・マルチアクティブのレプリケーションを提供する。"],
+[RES,"誤ってデータを削除・上書きした場合に備え、DynamoDB テーブルを過去 35 日以内の任意の秒の状態に戻せるようにしたい。どの機能を使うべきか。",
+["オンデマンドバックアップのみ","ポイントインタイムリカバリ（PITR）","DynamoDB Streams","TTL"],1,
+"PITR を有効にすると、過去 35 日間の任意の時点に新しいテーブルとして復元できる。"],
+[RES,"S3 のデータを別リージョンに自動で複製し、リージョン障害に備えたい。前提として必要な設定はどれか。",
+["送信元と送信先のバケットでバージョニングを有効にし、クロスリージョンレプリケーション（CRR）を設定する","Transfer Acceleration を有効にする","ライフサイクルルールで別リージョンに移動する","S3 Select を使う"],0,
+"S3 レプリケーション（CRR/SRR）は両方のバケットでバージョニングが必要。既存オブジェクトの複製には S3 バッチレプリケーションを使う。"],
+[RES,"誤操作によるオブジェクトの削除や上書きから S3 のデータを保護し、以前のバージョンに戻せるようにしたい。最も基本的な設定はどれか。",
+["S3 バージョニングを有効にする","S3 Intelligent-Tiering を使う","CloudFront を使う","サーバー側暗号化を有効にする"],0,
+"バージョニングを有効にすると、上書きや削除でも以前のバージョンが残り、復元できる。削除には削除マーカーが付くだけになる。"],
+[RES,"複数の AWS サービス（EC2、EBS、RDS、DynamoDB、EFS など）のバックアップを、ポリシーで一元的にスケジュール・保持管理し、別リージョンや別アカウントへもコピーしたい。どのサービスを使うべきか。",
+["AWS Backup","Amazon S3 Glacier のみ","AWS DataSync","AWS Storage Gateway"],0,
+"AWS Backup はバックアッププランで多数のサービスのバックアップを一元管理し、クロスリージョン/クロスアカウントのコピーや Vault Lock にも対応する。"],
+[RES,"Auto Scaling グループのインスタンスが、アプリケーションは応答していないのに EC2 のステータスチェックは正常なため置き換えられない。どうすべきか。",
+["Auto Scaling グループのヘルスチェックタイプを ELB に変更する","インスタンスタイプを変更する","スケジュールされたスケーリングを追加する","詳細モニタリングを有効にする"],0,
+"ヘルスチェックタイプを ELB にすると、ロードバランサーのヘルスチェックに失敗したインスタンスも異常とみなされ置き換えられる。"],
+[RES,"複数の EC2 インスタンス（複数 AZ）から同時にマウントでき、Linux で使える共有ファイルシステムが必要である。どのサービスが適切か。",
+["Amazon EBS","Amazon EFS","インスタンスストア","Amazon S3 Glacier"],1,
+"EFS は NFS ベースのフルマネージドなファイルシステムで、複数 AZ の多数の Linux インスタンスから同時にマウントできる。EBS は原則 1 つの AZ の 1 インスタンス用（io1/io2 のマルチアタッチは同一 AZ のみ）。"],
+[RES,"Windows ベースのアプリケーションで、SMB プロトコルと Active Directory 統合をサポートする共有ファイルストレージが必要である。どれを選ぶべきか。",
+["Amazon EFS","Amazon FSx for Windows File Server","Amazon FSx for Lustre","Amazon EBS"],1,
+"FSx for Windows File Server は SMB、NTFS、AD 統合、DFS をサポートする。EFS は NFS（Linux 向け）。"],
+[RES,"ステートフルな Web アプリケーションで、ユーザーのセッション情報を EC2 インスタンスに保持しているため、スケールイン時にログアウトされてしまう。どう改善すべきか。",
+["セッション情報を ElastiCache や DynamoDB に外部化する","スティッキーセッションを無効にする","インスタンスサイズを大きくする","Auto Scaling を無効にする"],0,
+"セッション情報を外部ストア（ElastiCache for Redis、DynamoDB など）に置き、Web 層をステートレスにすると、インスタンスの増減に影響されなくなる。"],
+[RES,"一連の処理（注文確認 → 決済 → 在庫引当 → 発送）を、失敗時のリトライや分岐を含めて視覚的に定義し、各ステップを Lambda で実行したい。どのサービスを使うべきか。",
+["AWS Step Functions","Amazon SQS のみ","Amazon EventBridge のみ","AWS Batch"],0,
+"Step Functions はステートマシンでワークフローを定義し、リトライ、エラー処理、並列処理、待機などを宣言的に記述できる。"],
+[RES,"SaaS アプリケーションや AWS サービスからのイベントを、ルールに基づいてさまざまなターゲット（Lambda、SQS、Step Functions など）にルーティングしたい。どのサービスが適切か。",
+["Amazon EventBridge","Amazon Kinesis Data Streams","AWS Glue","Amazon MQ"],0,
+"EventBridge はイベントバスとルールでイベントをフィルタリングしてターゲットに送る。SaaS パートナーとの連携やスケジュール実行も可能。"],
+[RES,"オンプレミスで ActiveMQ を使っているアプリケーションを、コードをほとんど変更せずに AWS へ移行したい。どのメッセージングサービスを使うべきか。",
+["Amazon SQS","Amazon MQ","Amazon SNS","Amazon Kinesis"],1,
+"Amazon MQ は Apache ActiveMQ と RabbitMQ のマネージドサービスで、JMS、AMQP、MQTT などの標準プロトコルを使う既存アプリの移行に向く。"],
+[RES,"ALB の背後のインスタンスに障害が起きたとき、ALB がそのインスタンスにトラフィックを送らないようにする仕組みはどれか。",
+["ターゲットグループのヘルスチェック","スティッキーセッション","クロスゾーン負荷分散","Connection Draining"],0,
+"ALB はターゲットグループのヘルスチェックで異常と判定されたターゲットへのルーティングを停止する。"],
+[RES,"VPC 内で、プライベートサブネットのインスタンスがインターネットへ送信できるよう NAT ゲートウェイを使う。AZ 障害にも耐えられる構成はどれか。",
+["1 つの AZ に NAT ゲートウェイを 1 つ置き、全サブネットで共有する","AZ ごとに NAT ゲートウェイを置き、各 AZ のルートテーブルで同じ AZ の NAT ゲートウェイを指す","NAT インスタンスを 1 台置く","インターネットゲートウェイを AZ ごとに作る"],1,
+"NAT ゲートウェイは AZ 内で冗長化されているが、AZ 障害には耐えられない。AZ ごとに配置するのがベストプラクティス。"],
+[RES,"EC2 インスタンスの基盤ハードウェアに問題が発生した場合に、同じインスタンス ID・IP アドレス・メタデータのまま自動的に復旧させたい。最も簡単な方法はどれか。",
+["CloudWatch アラームの EC2 自動復旧アクション（または簡易自動復旧）を使う","手動で AMI から起動し直す","Elastic Beanstalk に移行する","スポットインスタンスに変更する"],0,
+"システムステータスチェックの失敗時に EC2 を自動復旧（recover）すると、インスタンス ID、プライベート IP、Elastic IP などが維持される。"],
+[RES,"ECS で稼働するコンテナアプリケーションを、サーバーの管理なしで実行したい。どの起動タイプを選ぶべきか。",
+["EC2 起動タイプ","AWS Fargate","Amazon Lightsail","AWS Outposts"],1,
+"Fargate はサーバーレスのコンテナ実行環境で、EC2 インスタンスのプロビジョニングやパッチ適用が不要。"],
+[RES,"Lambda 関数を非同期で呼び出した際に、リトライ後も失敗したイベントを失わずに保存したい。どの設定が適切か。",
+["失敗時の送信先（on-failure destination）またはデッドレターキューを設定する","タイムアウトを 1 秒にする","予約済み同時実行数を 0 にする","メモリを増やす"],0,
+"非同期呼び出しは失敗時に自動で 2 回リトライされ、それでも失敗したイベントは失敗時の送信先（SQS、SNS、Lambda、EventBridge）や DLQ に送れる。"],
+[RES,"Kinesis Data Streams のデータを、複数のアプリケーションがそれぞれ独立して最大 365 日まで再処理（リプレイ）できるようにしたい。SQS ではなく Kinesis を選ぶ理由として正しいものはどれか。",
+["Kinesis はメッセージを処理後に削除するため","Kinesis はデータを保持期間中保存し、複数のコンシューマーが同じデータを順序どおり読め、再読み込みもできるため","Kinesis は FIFO をサポートしないため","Kinesis はサーバーレスではないため"],1,
+"Kinesis Data Streams はシャード内の順序を保証し、保持期間中（デフォルト 24 時間、最大 365 日）複数のコンシューマーが独立して読める。SQS は消費したメッセージを削除する。"],
+[RES,"疎結合な設計に関する説明として最も適切なものはどれか。",
+["コンポーネント同士を同期 API で直接呼び合うと、障害が他に波及しにくい","キューやイベントを介して非同期に連携すると、一部の障害や負荷の急増が他のコンポーネントに波及しにくい","モノリシックな設計の方がスケールしやすい","すべての処理を 1 台の大きなサーバーにまとめると可用性が上がる"],1,
+"SQS、SNS、EventBridge などで非同期に連携すると、障害の分離やコンポーネントごとの独立したスケーリングが可能になる。"],
+[RES,"AWS Global Accelerator の説明として正しいものはどれか。",
+["静的なエニーキャスト IP アドレスを 2 つ提供し、AWS のグローバルネットワーク経由で最適なリージョンのエンドポイントへルーティングする。障害時は数秒で切り替わる","静的コンテンツをエッジでキャッシュする","DNS の TTL に依存してフェイルオーバーする","S3 へのアップロードを高速化する専用サービス"],0,
+"Global Accelerator は固定 IP とヘルスチェックによる高速なリージョン間フェイルオーバーを提供する。TCP/UDP にも使え、DNS キャッシュの影響を受けない。"],
+[RES,"Elastic Beanstalk でアプリケーションを更新する際、既存環境に影響を与えずに新しい環境を作り、問題がなければ URL を入れ替えたい。どのデプロイ方法か。",
+["All at once","Rolling","ブルー/グリーンデプロイ（環境 URL のスワップ）","In place"],2,
+"ブルー/グリーンでは別の環境を作成して検証後に CNAME をスワップする。問題があればすぐ元に戻せる。"]
+);
+
+// 分野3：高パフォーマンスなアーキテクチャの設計
+Q.push(
+[PERF,"世界中のユーザーに静的コンテンツ（画像、CSS、JS）を低レイテンシーで配信したい。最適なサービスはどれか。",
+["Amazon CloudFront","AWS Global Accelerator","Amazon Route 53 のみ","AWS Direct Connect"],0,
+"CloudFront は世界中のエッジロケーションでコンテンツをキャッシュして配信する CDN。"],
+[PERF,"読み取りが非常に多い RDS データベースの負荷を下げ、頻繁に参照される同じクエリの結果をミリ秒未満で返したい。最も効果的な方法はどれか。",
+["Amazon ElastiCache をアプリケーションのキャッシュとして使う","RDS のストレージを増やす","マルチ AZ を有効にする","RDS のバックアップ頻度を下げる"],0,
+"ElastiCache（Redis/Memcached/Valkey）でクエリ結果をキャッシュすると DB 負荷とレイテンシーを大きく下げられる。リードレプリカも読み取りスケーリングの選択肢。"],
+[PERF,"DynamoDB の読み取りをマイクロ秒単位の応答時間にしたい。アプリケーションの変更を最小限にする方法はどれか。",
+["DynamoDB Accelerator（DAX）を使う","ElastiCache for Memcached を使う","グローバルテーブルを使う","プロビジョンドキャパシティを増やすだけ"],0,
+"DAX は DynamoDB 専用のインメモリキャッシュで、DynamoDB API と互換性があるためコード変更が少なく、マイクロ秒単位の読み取りを実現する。"],
+[PERF,"ElastiCache で Redis と Memcached を比較したとき、Redis を選ぶべき要件はどれか。",
+["単純なキャッシュでマルチスレッド性能だけが必要","データの永続化、レプリケーションによる高可用性、ソート済みセットなどの高度なデータ構造が必要","データ構造は文字列のみでよい","バックアップは不要"],1,
+"Redis はレプリケーション、マルチ AZ の自動フェイルオーバー、永続化、バックアップ、多様なデータ構造（ランキングに使えるソート済みセットなど）に対応する。Memcached はシンプルでマルチスレッド。"],
+[PERF,"非常に高い IOPS（数万〜数十万）と一貫した低レイテンシーが必要なデータベース用の EBS ボリュームはどれか。",
+["プロビジョンド IOPS SSD（io2 Block Express / io1）","スループット最適化 HDD（st1）","Cold HDD（sc1）","マグネティック（standard）"],0,
+"io2 Block Express は最大 256,000 IOPS。gp3 は汎用で最大 16,000 IOPS。st1/sc1 は HDD でブートボリュームには使えない。"],
+[PERF,"大量のログを順次読み書きするビッグデータ処理用に、低コストで高スループットな EBS ボリュームが欲しい。どれが適切か。",
+["io2","gp3","スループット最適化 HDD（st1）","Cold HDD（sc1）"],2,
+"st1 は大きなシーケンシャル I/O のスループット重視ワークロード向けで低コスト。sc1 はさらに安いがアクセス頻度の低いデータ向け。"],
+[PERF,"gp2 から gp3 へ EBS ボリュームを変更するメリットとして正しいものはどれか。",
+["容量に関係なく IOPS とスループットを個別にプロビジョニングでき、一般に gp2 より安い","HDD になるため安くなる","マルチアタッチが必須になる","ブートボリュームとして使えなくなる"],0,
+"gp3 はベースライン 3,000 IOPS・125MB/s で、容量とは独立して性能を追加でき、GB 単価も gp2 より約 20% 安い。"],
+[PERF,"一時的なキャッシュやバッファ用に、EC2 インスタンスに物理的に接続された、非常に高速なブロックストレージを使いたい。インスタンス停止時にデータが失われてもよい。どれを選ぶべきか。",
+["インスタンスストア","EBS gp3","EFS","S3"],0,
+"インスタンスストアはホストに直結した一時ストレージで非常に高い I/O 性能を持つが、停止・終了でデータは消える。"],
+[PERF,"HPC のワークロードで、ノード間の通信レイテンシーを最小化し、高いネットワークスループットを得たい。どのプレイスメントグループを使うべきか。",
+["クラスタープレイスメントグループ","分散（スプレッド）プレイスメントグループ","パーティションプレイスメントグループ","プレイスメントグループは使わない"],0,
+"クラスターは 1 つの AZ 内でインスタンスを近接配置し、低レイテンシー・高スループットを実現する。スプレッドは異なるハードウェアに分散して障害の影響を最小化。パーティションは Hadoop/Cassandra などの大規模分散向け。"],
+[PERF,"重要な少数（7 台以下/AZ）のインスタンスを、それぞれ異なるラック（ハードウェア）に配置して、同時障害のリスクを減らしたい。どのプレイスメントグループが適切か。",
+["クラスター","スプレッド","パーティション","専有ホスト"],1,
+"スプレッドプレイスメントグループは各インスタンスを別ラックに配置する。1 AZ あたり 7 インスタンスまで。"],
+[PERF,"HPC で、機械学習のトレーニング用に S3 上のデータセットを高速に処理できる並列ファイルシステムが必要である。どのサービスを使うべきか。",
+["Amazon FSx for Lustre","Amazon EFS","Amazon FSx for Windows File Server","AWS Storage Gateway"],0,
+"FSx for Lustre は HPC・ML 向けの高性能並列ファイルシステムで、S3 バケットと連携してデータを透過的に読み書きできる。"],
+[PERF,"世界中のユーザーから大きなファイルを 1 つの S3 バケットへ高速にアップロードさせたい。最も簡単な方法はどれか。",
+["S3 Transfer Acceleration を有効にする","S3 Select を使う","S3 Intelligent-Tiering を使う","S3 バケットを複数リージョンに作る"],0,
+"Transfer Acceleration は CloudFront のエッジロケーションから AWS バックボーン経由で S3 へ転送し、長距離アップロードを高速化する。"],
+[PERF,"S3 に 5GB を超える大きなファイルをアップロードする必要がある。推奨される方法はどれか。",
+["単一の PUT リクエストでアップロードする","マルチパートアップロードを使う","S3 Glacier に直接アップロードする","CloudFront にアップロードする"],1,
+"単一 PUT の上限は 5GB。100MB 以上はマルチパートアップロードが推奨され、5GB 超では必須。並列化で高速化でき、失敗したパートだけ再送できる。"],
+[PERF,"S3 に保存された大きな CSV ファイルから、特定の条件に合う一部の行だけを取得して、転送量と処理時間を減らしたい。どの機能が適切か。",
+["S3 Select（または Amazon Athena）","S3 Inventory","S3 Batch Operations","S3 Object Lambda のみ"],0,
+"S3 Select は SQL 式でオブジェクトの中身をサーバー側でフィルタリングして、必要なデータだけを取得できる。複数ファイルにまたがる分析は Athena を使う。"],
+[PERF,"S3 上のログファイルに対して、サーバーをプロビジョニングせずに標準 SQL でアドホックなクエリを実行したい。どのサービスを使うべきか。",
+["Amazon Athena","Amazon Redshift（プロビジョンド）","Amazon RDS","Amazon EMR"],0,
+"Athena はサーバーレスで S3 上のデータを SQL で直接クエリでき、スキャンしたデータ量に対して課金される。Parquet などの列指向形式やパーティションでコストと性能を改善できる。"],
+[PERF,"ペタバイト規模の構造化データに対して、複雑な分析クエリ（BI）を高速に実行するデータウェアハウスが必要である。どのサービスを選ぶべきか。",
+["Amazon Redshift","Amazon DynamoDB","Amazon ElastiCache","Amazon Neptune"],0,
+"Redshift は列指向・MPP のデータウェアハウス。Redshift Spectrum で S3 上のデータも直接クエリできる。"],
+[PERF,"IoT デバイスから毎秒大量に送られてくるストリーミングデータをリアルタイムで取り込み、複数のアプリケーションで並行処理したい。どのサービスが適切か。",
+["Amazon Kinesis Data Streams","Amazon S3","Amazon SQS FIFO","AWS Batch"],0,
+"Kinesis Data Streams は大量のストリーミングデータをリアルタイムに取り込み、複数コンシューマーで処理できる。"],
+[PERF,"ストリーミングデータを、コードを書かずにほぼリアルタイムで S3、Redshift、OpenSearch Service などに配信したい。変換も簡単に行いたい。どのサービスを使うべきか。",
+["Amazon Data Firehose（旧 Kinesis Data Firehose）","Kinesis Data Streams のみ","Amazon SQS","AWS Glue のバッチジョブ"],0,
+"Data Firehose はフルマネージドの配信サービスで、バッファリングして宛先に配信する。Lambda によるデータ変換や形式変換（Parquet など）にも対応する。"],
+[PERF,"ゲームのリーダーボードで、ミリ秒未満の応答とユーザーのスコア順ランキング取得が必要である。最適なサービスはどれか。",
+["ElastiCache for Redis のソート済みセット","Amazon RDS for MySQL","Amazon S3","Amazon Redshift"],0,
+"Redis のソート済みセット（Sorted Set）はスコア順のランキングをインメモリで高速に扱える。"],
+[PERF,"ソーシャルネットワークの「友達の友達」のような関係性を高速にクエリしたい。どのデータベースが適切か。",
+["Amazon Neptune","Amazon Redshift","Amazon DynamoDB","Amazon Timestream"],0,
+"Neptune はグラフデータベースで、多数の関係性をたどるクエリに最適化されている。"],
+[PERF,"IoT センサーの時系列データを大量に保存し、時間範囲での集計を高速に行いたい。専用のデータベースはどれか。",
+["Amazon Timestream","Amazon Neptune","Amazon DocumentDB","Amazon QLDB"],0,
+"Timestream は時系列データ専用のサーバーレスデータベース。"],
+[PERF,"MongoDB 互換の API を持つマネージドなドキュメントデータベースが必要である。どのサービスを使うべきか。",
+["Amazon DocumentDB","Amazon Keyspaces","Amazon Neptune","Amazon RDS for PostgreSQL"],0,
+"DocumentDB は MongoDB 互換のドキュメントデータベース。Apache Cassandra 互換なら Amazon Keyspaces。"],
+[PERF,"DynamoDB で、パーティションキー以外の属性で効率的にクエリしたい。テーブル作成後に追加でき、別のパーティションキーを指定できるのはどれか。",
+["グローバルセカンダリインデックス（GSI）","ローカルセカンダリインデックス（LSI）","DynamoDB Streams","TTL"],0,
+"GSI はいつでも追加でき、別のパーティションキーとソートキーを持てる。LSI はテーブル作成時にのみ定義でき、パーティションキーはテーブルと同じ。"],
+[PERF,"トラフィックが予測できず、急激に増減する新規アプリケーションで DynamoDB を使う。キャパシティ計画をせずに済ませたい。どのモードを選ぶべきか。",
+["オンデマンドキャパシティモード","プロビジョンドモード（Auto Scaling なし）","リザーブドキャパシティ","DAX のみ"],0,
+"オンデマンドモードはリクエスト数に応じて自動でスケールし、リクエスト単位で課金される。予測可能で安定したトラフィックならプロビジョンド + Auto Scaling の方が安い。"],
+[PERF,"Aurora で読み取りが多いワークロードを処理するため、読み取りリクエストを複数のレプリカへ自動的に分散させたい。どのエンドポイントを使うべきか。",
+["クラスターエンドポイント（ライター）","リーダーエンドポイント","インスタンスエンドポイントのみ","カスタムエンドポイントは使えない"],1,
+"Aurora のリーダーエンドポイントは Aurora レプリカ間で読み取り接続を負荷分散する。最大 15 個のレプリカを作成でき、レプリカの Auto Scaling も可能。"],
+[PERF,"Lambda 関数から RDS に大量の接続が発生し、データベースの接続数が上限に達してしまう。どう解決すべきか。",
+["Amazon RDS Proxy を使って接続をプールする","Lambda のメモリを増やす","RDS のストレージを増やす","Lambda のタイムアウトを延ばす"],0,
+"RDS Proxy はデータベース接続をプールして共有し、多数の同時接続による DB の負荷を軽減する。フェイルオーバー時間の短縮や IAM 認証にも対応する。"],
+[PERF,"Lambda 関数の初回呼び出し時（コールドスタート）のレイテンシーが問題になっている。レイテンシーに敏感な API のため、常に初期化済みの実行環境を用意したい。どの機能を使うべきか。",
+["プロビジョニングされた同時実行","予約済み同時実行","Lambda レイヤー","非同期呼び出し"],0,
+"プロビジョニングされた同時実行は指定数の実行環境を事前に初期化しておき、コールドスタートを解消する。予約済み同時実行は同時実行数の確保と上限設定。"],
+[PERF,"API Gateway の背後の Lambda に、同じ GET リクエストが大量に来ている。レスポンスはしばらく変わらない。レイテンシーとバックエンド負荷を下げる方法はどれか。",
+["API Gateway のキャッシュを有効にする","Lambda の同時実行数を減らす","使用量プランで制限する","WAF を設定する"],0,
+"API Gateway のステージでキャッシュを有効にすると、TTL の間はバックエンドを呼ばずにレスポンスを返せる。"],
+[PERF,"ALB で、URL のパス（/api/* と /images/*）によって異なるターゲットグループへリクエストを振り分けたい。可能か。",
+["ALB のリスナールールでパスベースルーティングを使えば可能","NLB でなければできない","CloudFront でしかできない","Route 53 でしかできない"],0,
+"ALB はレイヤー7 で、パス、ホスト名、ヘッダー、クエリ文字列などに基づくルーティングに対応する。"],
+[PERF,"極めて高いパフォーマンス（毎秒数百万リクエスト）と超低レイテンシーが必要で、TCP/UDP を扱い、静的 IP アドレス（Elastic IP）も必要である。どのロードバランサーを選ぶべきか。",
+["Application Load Balancer","Network Load Balancer","Classic Load Balancer","Gateway Load Balancer"],1,
+"NLB はレイヤー4 で動作し、超高性能・低レイテンシーで、AZ ごとに静的 IP（Elastic IP）を割り当てられる。"],
+[PERF,"サードパーティ製のファイアウォールアプライアンスを、VPC への全トラフィックの経路に透過的に挿入し、スケールさせたい。どのロードバランサーを使うべきか。",
+["Gateway Load Balancer","Application Load Balancer","Network Load Balancer","Classic Load Balancer"],0,
+"Gateway Load Balancer（GENEVE プロトコル）は仮想アプライアンスの展開・スケール・負荷分散を行う。"],
+[PERF,"Route 53 で、ユーザーに最もレイテンシーが低いリージョンのエンドポイントを返したい。どのルーティングポリシーを使うべきか。",
+["レイテンシーベースルーティング","位置情報（ジオロケーション）ルーティング","加重ルーティング","シンプルルーティング"],0,
+"レイテンシーベースルーティングは、ユーザーとの間のネットワークレイテンシーが最小のリージョンを返す。位置情報ルーティングはユーザーの国や大陸で返す先を決める（法規制やローカライズ向け）。"],
+[PERF,"新バージョンのアプリケーションに、トラフィックの 10% だけを送ってテストしたい。Route 53 で使うルーティングポリシーはどれか。",
+["加重ルーティング","フェイルオーバールーティング","位置情報ルーティング","複数値回答ルーティング"],0,
+"加重ルーティングはレコードごとの重みの比率でトラフィックを分散する。カナリアリリースや A/B テストに使える。"],
+[PERF,"Auto Scaling グループで、CPU 使用率を平均 50% に保つように自動でインスタンス数を調整したい。最も簡単なスケーリングポリシーはどれか。",
+["ターゲット追跡スケーリング","シンプルスケーリング","スケジュールされたスケーリング","手動スケーリング"],0,
+"ターゲット追跡スケーリングは指定したメトリクスの目標値を維持するように自動でアラームを作成・調整する。"],
+[PERF,"毎週月曜の朝 9 時にアクセスが急増することがわかっている。急増前にインスタンスを増やしておきたい。どのスケーリングを使うべきか。",
+["スケジュールされたスケーリング（または予測スケーリング）","ターゲット追跡スケーリングのみ","ステップスケーリングのみ","手動で毎週増やす"],0,
+"予測可能な負荷にはスケジュールされたスケーリングを使う。過去のパターンから機械学習で予測する予測スケーリングも有効。"],
+[PERF,"オンプレミスのデータセンターから AWS へ、安定した帯域と一貫したネットワーク性能で大量のデータを継続的に転送したい。どの接続方法が適切か。",
+["AWS Direct Connect","インターネット経由の Site-to-Site VPN","Amazon CloudFront","S3 Transfer Acceleration"],0,
+"Direct Connect は専用線接続で、インターネット経由よりも一貫した帯域とレイテンシーを提供する。"],
+[PERF,"数十の VPC とオンプレミスネットワークを相互に接続したい。VPC ピアリングをメッシュ状に張るのは管理が煩雑である。どのサービスを使うべきか。",
+["AWS Transit Gateway","VPC ピアリングを全組み合わせで作る","NAT ゲートウェイ","インターネットゲートウェイ"],0,
+"Transit Gateway はハブ＆スポーク型で多数の VPC、VPN、Direct Connect を接続できる。VPC ピアリングは推移的ルーティングをサポートしない。"],
+[PERF,"VPC ピアリングについて正しいものはどれか。",
+["推移的なピアリングができ、A-B、B-C がピアリングされていれば A-C も通信できる","CIDR が重複している VPC 同士でもピアリングできる","推移的ルーティングはできず、CIDR が重複している VPC とはピアリングできない","同じリージョン内でしか作れない"],2,
+"VPC ピアリングは 1 対 1 の接続で推移的ではなく、CIDR の重複は不可。リージョン間・アカウント間でも作成できる。"],
+[PERF,"自社のサービスを、VPC ピアリングをせずに、他の多数の VPC（別アカウントを含む）へプライベートに公開したい。どの方法が適切か。",
+["AWS PrivateLink（NLB の背後にエンドポイントサービスを作成）","インターネットゲートウェイで公開する","VPC ピアリングをすべてと張る","Direct Connect を使う"],0,
+"PrivateLink では、サービス提供側が NLB の背後にエンドポイントサービスを作り、利用側はインターフェイス型 VPC エンドポイントで接続する。CIDR の重複も問題にならない。"],
+[PERF,"オンプレミスのアプリケーションが、NFS や SMB 経由でファイルを S3 に保存できるようにしたい。頻繁にアクセスするデータはローカルにキャッシュしたい。どのサービスを使うべきか。",
+["AWS Storage Gateway の S3 File Gateway","AWS DataSync","AWS Snowball","Amazon EFS"],0,
+"S3 File Gateway はオンプレミスに NFS/SMB のファイル共有を提供し、データを S3 にオブジェクトとして保存しつつローカルキャッシュを持つ。ブロックストレージなら Volume Gateway、バックアップ用テープなら Tape Gateway。"],
+[PERF,"オンプレミスの NAS から Amazon EFS へ、数百 TB のファイルを高速かつ自動化された方法でオンライン転送し、定期的に同期したい。どのサービスが適切か。",
+["AWS DataSync","AWS Snowball Edge","AWS Storage Gateway の Tape Gateway","AWS Transfer Family"],0,
+"DataSync はオンプレミスのストレージと S3、EFS、FSx 間のオンラインデータ転送・同期を高速に自動化する。"],
+[PERF,"ネットワーク帯域が限られた拠点から、数百 TB のデータを数週間以内に AWS へ移行したい。オンライン転送では数か月かかる。どの方法が適切か。",
+["AWS Snowball Edge デバイスを使ってオフラインで転送する","Site-to-Site VPN で転送する","S3 Transfer Acceleration を使う","DataSync をインターネット経由で使う"],0,
+"大容量でネットワークが細い場合は、物理デバイスの Snow ファミリー（Snowball Edge など）でオフライン転送する。"],
+[PERF,"既存の取引先が SFTP でファイルを送ってくる。受け取ったファイルを直接 S3 に保存したい。サーバー管理はしたくない。どのサービスを使うべきか。",
+["AWS Transfer Family","AWS DataSync","EC2 上に SFTP サーバーを構築する","Amazon S3 Transfer Acceleration"],0,
+"AWS Transfer Family は SFTP、FTPS、FTP、AS2 のマネージドサーバーで、S3 や EFS にファイルを保存する。"],
+[PERF,"オンプレミスの Oracle データベースを、移行中もソース DB を稼働させたまま Aurora PostgreSQL に移行したい。使うべきサービスの組み合わせはどれか。",
+["AWS SCT（スキーマ変換ツール）と AWS DMS（Database Migration Service）","AWS DataSync のみ","AWS Snowball のみ","AWS Backup"],0,
+"異種 DB 間の移行では SCT でスキーマを変換し、DMS でデータを移行する。DMS は CDC（変更データキャプチャ）による継続的なレプリケーションでダウンタイムを最小化できる。"],
+[PERF,"機械学習の推論ワークロードで、GPU を搭載したインスタンスが必要である。どのインスタンスファミリーを選ぶべきか。",
+["P / G 系（高速コンピューティング）","T 系（バースト可能）","R 系（メモリ最適化）","I 系（ストレージ最適化）"],0,
+"P、G、Inf（Inferentia）、Trn（Trainium）などが高速コンピューティング。C はコンピューティング最適化、R/X はメモリ最適化、I/D はストレージ最適化。"],
+[PERF,"大規模なインメモリデータベース（SAP HANA など）を実行したい。どのインスタンスファミリーが適切か。",
+["メモリ最適化（R、X、ハイメモリ）","コンピューティング最適化（C）","バースト可能（T）","汎用（M）のみ"],0,
+"メモリ最適化インスタンスは大量のメモリを必要とするワークロード向け。SAP HANA には X 系やハイメモリインスタンスが使われる。"]
+);
+
+// 分野4：コストを最適化したアーキテクチャの設計
+Q.push(
+[COST,"24 時間 365 日、今後 3 年間稼働し続けることが確実な EC2 ワークロードがある。インスタンスファミリーやリージョンを変える可能性もある。最もコスト効率のよい購入方法はどれか。",
+["オンデマンドインスタンス","Compute Savings Plans（3 年）","スポットインスタンス","専有ホストのオンデマンド"],1,
+"Compute Savings Plans は 1 時間あたりの使用額をコミットし、インスタンスファミリー、サイズ、リージョン、OS、さらに Fargate や Lambda にも割引が適用される柔軟なプラン。"],
+[COST,"中断されても問題なく、いつでも再開できるバッチ処理（画像変換など）を最も安く実行したい。どの購入オプションが適切か。",
+["スポットインスタンス","オンデマンドインスタンス","リザーブドインスタンス","専有インスタンス"],0,
+"スポットインスタンスは最大 90% 割引だが、AWS が容量を必要とすると 2 分前の通知で中断される。中断に強いワークロードに向く。"],
+[COST,"特定のインスタンスタイプ（m6i.large）を特定のリージョンで 1 年間使い続けることが確定している。Savings Plans の中で割引率が最も高いものを選びたい。どれか。",
+["EC2 Instance Savings Plans","Compute Savings Plans","オンデマンド","スポットブロック"],0,
+"EC2 Instance Savings Plans はリージョンとインスタンスファミリーを固定する代わりに、Compute Savings Plans より割引率が高い（最大 72%）。"],
+[COST,"ソフトウェアライセンスがソケット単位・コア単位で課金されるため、物理サーバーを専有し、ソケットやコアを把握したうえで既存ライセンスを持ち込みたい（BYOL）。どのオプションを選ぶべきか。",
+["専有ホスト（Dedicated Hosts）","専有インスタンス（Dedicated Instances）","スポットインスタンス","Savings Plans のみ"],0,
+"専有ホストは物理サーバーを丸ごと確保し、ソケット・コアの可視性があるためライセンス持ち込みに対応できる。専有インスタンスはハードウェアを専有するがホストの可視性はない。"],
+[COST,"特定の AZ で、特定のインスタンスタイプの容量を確実に確保したい（期間のコミットなし）。どの機能を使うべきか。",
+["オンデマンドキャパシティ予約","スポットフリート","Compute Savings Plans","EC2 Instance Savings Plans"],0,
+"オンデマンドキャパシティ予約は、期間の確約なしで特定 AZ の容量を確保できる。割引は Savings Plans やリージョンの RI と組み合わせて得る。"],
+[COST,"アクセスパターンが予測できず、変化するデータを S3 に保存している。取り出し料金なしで、アクセス頻度に応じて自動的に最適な階層に移動させたい。どのストレージクラスを使うべきか。",
+["S3 Intelligent-Tiering","S3 Standard-IA","S3 One Zone-IA","S3 Glacier Deep Archive"],0,
+"Intelligent-Tiering は監視料金がかかるが、取り出し料金なしでアクセス頻度に応じた階層へ自動移動する。"],
+[COST,"アクセスは月に 1 回程度だが、必要なときはミリ秒単位ですぐに取り出したいデータがある。複数 AZ の耐久性が必要である。最もコスト効率のよいストレージクラスはどれか。",
+["S3 Standard","S3 Standard-IA","S3 One Zone-IA","S3 Glacier Flexible Retrieval"],1,
+"Standard-IA は低頻度アクセス向けでストレージ料金が安く、ミリ秒で取り出せる（取り出し料金と最低保存期間 30 日あり）。"],
+[COST,"オンプレミスから簡単に再作成できる二次的なバックアップデータを保存したい。低頻度アクセスで、AZ 障害で失われても許容できる。最も安い即時取り出し可能なクラスはどれか。",
+["S3 One Zone-IA","S3 Standard-IA","S3 Standard","S3 Intelligent-Tiering"],0,
+"One Zone-IA は 1 つの AZ にのみ保存するため Standard-IA より約 20% 安い。再作成可能なデータ向け。"],
+[COST,"規制により 10 年間保存する必要があるが、ほぼアクセスされない監査ログがある。取り出しに 12 時間かかってもよい。最も安いストレージクラスはどれか。",
+["S3 Glacier Deep Archive","S3 Glacier Flexible Retrieval","S3 Glacier Instant Retrieval","S3 Standard-IA"],0,
+"Glacier Deep Archive は最も安価なストレージクラスで、取り出しは標準で 12 時間以内、バルクで 48 時間以内。"],
+[COST,"四半期に一度アクセスするアーカイブデータだが、アクセス時はミリ秒で取り出す必要がある。どのストレージクラスが最適か。",
+["S3 Glacier Instant Retrieval","S3 Glacier Deep Archive","S3 Glacier Flexible Retrieval","S3 One Zone-IA"],0,
+"Glacier Instant Retrieval は四半期に 1 回程度アクセスするアーカイブデータ向けで、ミリ秒で取り出せる。最低保存期間は 90 日。"],
+[COST,"S3 のログファイルは作成後 30 日間は頻繁にアクセスされ、その後 1 年間はほとんどアクセスされず、1 年後に削除してよい。コストを自動で最適化する方法はどれか。",
+["S3 ライフサイクルルールで 30 日後に Standard-IA（または Glacier）へ移行し、365 日後に有効期限切れで削除する","手動で毎月オブジェクトを移動する","S3 レプリケーションを使う","バージョニングを有効にする"],0,
+"ライフサイクルルールの移行アクションと有効期限アクションで、ストレージクラスの変更と削除を自動化できる。"],
+[COST,"S3 バージョニングを有効にしたバケットのストレージコストが増え続けている。古いバージョンが溜まっていることが原因である。どう対処すべきか。",
+["ライフサイクルルールで非現行バージョンを一定日数後に削除（または低コスト階層へ移行）する","バージョニングを無効にすれば過去バージョンも消える","バケットを暗号化する","Transfer Acceleration を無効にする"],0,
+"非現行バージョンにもライフサイクルルールを適用できる。バージョニングは「停止」はできても無効化はできず、既存のバージョンは残る。"],
+[COST,"S3 に保存したデータを、データの所有者ではなくダウンロードするユーザーにデータ転送料金を負担させたい。どの機能を使うべきか。",
+["リクエスタ支払い（Requester Pays）バケット","S3 Transfer Acceleration","署名付き URL","S3 Intelligent-Tiering"],0,
+"リクエスタ支払いを有効にすると、リクエストとデータ転送の料金はリクエスト側の AWS アカウントに課金される。"],
+[COST,"NAT ゲートウェイ経由で S3 に大量のデータを転送しており、NAT ゲートウェイのデータ処理料金が高額になっている。最も効果的なコスト削減策はどれか。",
+["S3 用のゲートウェイ型 VPC エンドポイントを作成する","NAT ゲートウェイを大きいサイズに変更する","インスタンスにパブリック IP を付ける","CloudFront を使う"],0,
+"ゲートウェイ型エンドポイントは無料で、S3/DynamoDB へのトラフィックが NAT ゲートウェイを経由しなくなるため、データ処理料金を削減できる。"],
+[COST,"EC2 インスタンスの CPU やメモリの使用率を分析し、過剰なサイズのインスタンスを適正なサイズにする推奨を得たい。どのサービスを使うべきか。",
+["AWS Compute Optimizer","AWS Budgets","AWS Cost and Usage Report のみ","Amazon Inspector"],0,
+"Compute Optimizer は機械学習で使用状況を分析し、EC2、Auto Scaling グループ、EBS、Lambda などの適切なサイズを推奨する。"],
+[COST,"月の AWS 利用料金が予算を超えそうになったら、事前にメールで通知を受けたい。どのサービスを使うべきか。",
+["AWS Budgets","AWS Cost Explorer","AWS Trusted Advisor","Amazon CloudWatch Logs"],0,
+"AWS Budgets はコストや使用量の予算を設定し、実績や予測がしきい値を超えると通知する。予算アクションで自動対応もできる。"],
+[COST,"過去 12 か月のサービス別のコスト推移を可視化し、今後のコストを予測したい。どのツールを使うべきか。",
+["AWS Cost Explorer","AWS Budgets のみ","AWS Config","AWS CloudTrail"],0,
+"Cost Explorer はコストと使用量をグラフで分析し、将来のコスト予測や RI/Savings Plans の推奨も表示する。"],
+[COST,"部門ごとに AWS のコストを配分して確認したい。最も適切な方法はどれか。",
+["リソースにタグ（例：Department）を付け、コスト配分タグとして有効化する","部門ごとにリージョンを分ける","IAM ユーザー名で集計する","CloudWatch ダッシュボードを作る"],0,
+"コスト配分タグを有効化すると、Cost Explorer やコストと使用状況レポートでタグ別にコストを集計できる。アカウントを部門で分けて Organizations の一括請求を使う方法もある。"],
+[COST,"複数の AWS アカウントの請求をまとめ、合計使用量によるボリュームディスカウントや RI/Savings Plans の共有の恩恵を受けたい。どの機能を使うべきか。",
+["AWS Organizations の一括請求（統合請求）","各アカウントで別々に請求する","AWS Budgets","AWS Cost Explorer"],0,
+"Organizations の一括請求では、管理アカウントに請求がまとまり、使用量が合算されるため段階料金の割引や RI/Savings Plans の共有が受けられる。"],
+[COST,"開発環境の EC2 インスタンスは平日の 9 時〜18 時しか使わない。コストを削減する最も簡単な方法はどれか。",
+["業務時間外にインスタンスを自動停止・起動する（EventBridge スケジュールや Instance Scheduler を使う）","3 年のリザーブドインスタンスを購入する","専有ホストに移行する","インスタンスを大きくする"],0,
+"停止中の EC2 にはインスタンス料金がかからない（EBS 料金はかかる）。稼働時間が限られる環境は自動停止が効果的。"],
+[COST,"1 日に数回、それぞれ数秒で終わる処理のために EC2 インスタンスを常時起動している。コストを大幅に削減するにはどうすべきか。",
+["AWS Lambda に移行し、イベントやスケジュールで実行する","より大きいインスタンスに変更する","リザーブドインスタンスを購入する","EBS を io2 に変更する"],0,
+"Lambda はリクエスト数と実行時間に対してのみ課金されるため、たまにしか動かない処理では常時起動の EC2 より大幅に安くなる。"],
+[COST,"リレーショナルデータベースを使う新規アプリケーションで、アクセスがほとんどない時間帯と急増する時間帯がある。容量管理を自動化し、使った分だけ支払いたい。どれが適切か。",
+["Amazon Aurora Serverless v2","大きなサイズの RDS インスタンスを常時稼働","RDS のリザーブドインスタンス","EC2 上に自分でデータベースを構築する"],0,
+"Aurora Serverless v2 は負荷に応じて ACU（Aurora キャパシティユニット）を細かく自動スケールし、使用量に応じて課金される。"],
+[COST,"EBS スナップショットのストレージコストを削減したい。ほとんど復元しない長期保存用スナップショットが大量にある。どの機能を使うべきか。",
+["EBS スナップショットアーカイブ","EBS マルチアタッチ","EBS 最適化インスタンス","高速スナップショット復元"],0,
+"スナップショットアーカイブ層は標準層より最大 75% 安い。復元には 24〜72 時間かかり、最低保存期間は 90 日。"],
+[COST,"使われていない Elastic IP アドレス、アタッチされていない EBS ボリューム、アイドル状態のロードバランサーなどを見つけて、コストを削減したい。どのサービスでチェックできるか。",
+["AWS Trusted Advisor","Amazon GuardDuty","AWS CloudTrail","AWS Artifact"],0,
+"Trusted Advisor はコスト最適化、セキュリティ、耐障害性、パフォーマンス、サービス上限などのベストプラクティスをチェックする（全チェックはビジネス以上のサポートプラン）。"],
+[COST,"同一リージョン内で、EC2 インスタンス間の大量のデータ転送コストを最小化したい。最も効果的な配置はどれか。",
+["通信する EC2 インスタンスを同じ AZ 内に配置し、プライベート IP で通信する","異なる AZ に配置しパブリック IP で通信する","異なるリージョンに配置する","インターネット経由で通信する"],0,
+"同じ AZ 内のプライベート IP による通信は無料。AZ 間の通信には料金がかかる。ただし可用性とのトレードオフに注意する。"],
+[COST,"世界中のユーザーに S3 から大量のコンテンツを配信しており、S3 からのデータ転送（アウト）料金が高い。コストとレイテンシーを両方下げるにはどうすべきか。",
+["CloudFront を前段に置いてキャッシュする","S3 Transfer Acceleration を有効にする","S3 Standard-IA に変更する","S3 レプリケーションを全リージョンに設定する"],0,
+"CloudFront でキャッシュすると S3 へのリクエストとオリジンからの転送が減る。S3 から CloudFront への転送は無料で、CloudFront からの転送料金は一般に S3 から直接より安い。"],
+[COST,"コンテナ化されたバッチジョブを、スポットインスタンスを活用して低コストで実行し、ジョブのキューイングやリソースのプロビジョニングは自動化したい。どのサービスが適切か。",
+["AWS Batch","Amazon EKS を手動で管理","AWS Lambda（15 分を超える処理）","Amazon Lightsail"],0,
+"AWS Batch はジョブキューとコンピューティング環境（EC2 オンデマンド/スポット、Fargate）を管理し、バッチジョブを効率的に実行する。Lambda の最大実行時間は 15 分。"],
+[COST,"Auto Scaling グループで、ベースラインの容量をオンデマンドで確保しつつ、それを超える分はスポットインスタンスで安く賄いたい。どの機能を使うべきか。",
+["複数のインスタンスタイプと購入オプションを組み合わせる混合インスタンスポリシー","起動設定（Launch Configuration）","スケジュールされたスケーリング","専有ホスト"],0,
+"混合インスタンスポリシーでオンデマンドのベース容量と超過分のスポット比率を指定し、複数のインスタンスタイプを使うことで中断リスクも分散できる。"],
+[COST,"Graviton（Arm ベース）プロセッサを搭載したインスタンス（例：m7g）に関する説明として正しいものはどれか。",
+["同等の x86 インスタンスと比較して、価格性能比が最大 40% 程度優れていることがある","Windows 専用である","Arm 向けにビルドされたソフトウェアは動かない","Lambda では使えない"],0,
+"Graviton インスタンスは価格性能比に優れる。Lambda や Fargate、RDS、ElastiCache などでも Arm/Graviton を選択できる。"],
+[COST,"SQS を使うアプリケーションで、空の受信リクエスト（空振り）が多く API 呼び出しのコストがかかっている。どう改善すべきか。",
+["ロングポーリング（ReceiveMessageWaitTimeSeconds を最大 20 秒）を使う","ショートポーリングの頻度を上げる","可視性タイムアウトを 0 にする","FIFO キューに変える"],0,
+"ロングポーリングはメッセージが届くまで最大 20 秒待つため、空の応答が減りリクエスト数とコストを削減できる。"],
+[COST,"DynamoDB のテーブルで、一定期間が過ぎたセッションデータを追加コストなしで自動削除したい。どの機能を使うべきか。",
+["Time to Live（TTL）","DynamoDB Streams","グローバルテーブル","PITR"],0,
+"TTL 属性に有効期限（エポック秒）を設定すると、期限切れの項目が書き込みキャパシティを消費せずに自動削除される。"],
+[COST,"DynamoDB テーブルのデータのうち、ほとんどアクセスされない古いデータのストレージ料金を抑えたい。テーブル単位で選べる機能はどれか。",
+["DynamoDB Standard-IA テーブルクラス","DAX","オンデマンドモード","グローバルテーブル"],0,
+"Standard-IA テーブルクラスはストレージ料金が約 60% 安く、読み書き料金はやや高い。ストレージがコストの大半を占めるテーブルに向く。"],
+[COST,"ほとんど変更されない Web サイト（HTML、画像、JS のみ）をできるだけ安く、サーバー管理なしでホストしたい。どの構成が最適か。",
+["S3 で静的コンテンツを配置し、CloudFront で配信する","EC2 インスタンスに Apache を構築する","ECS on EC2 で Nginx コンテナを動かす","RDS にコンテンツを保存する"],0,
+"静的サイトは S3 + CloudFront が低コストかつスケーラブルで、サーバー管理も不要。"],
+[COST,"データ分析のために S3 上のデータを Athena で頻繁にクエリしているが、スキャン量が多くコストが高い。最も効果的な削減策はどれか。",
+["データを Parquet などの列指向形式に変換・圧縮し、日付などでパーティション分割する","データを JSON に変換する","S3 Standard-IA に移動する","クエリを毎回 SELECT * で実行する"],0,
+"Athena はスキャンしたデータ量で課金される。列指向・圧縮・パーティションで読み込むデータ量を大幅に減らせる。"],
+[COST,"EC2 上で MySQL を自分で運用しており、パッチ適用・バックアップ・フェイルオーバーの運用負荷が大きい。運用コストを下げつつ同じエンジンを使い続けたい。どうすべきか。",
+["Amazon RDS for MySQL に移行する","EC2 インスタンスをさらに大きくする","DynamoDB に移行する","S3 に CSV で保存する"],0,
+"RDS はパッチ適用、自動バックアップ、マルチ AZ フェイルオーバーなどを管理するため、運用負荷を大幅に削減できる。"],
+[COST,"開発用の RDS インスタンスを夜間と週末に停止してコストを削減したい。RDS の停止について正しいものはどれか。",
+["最大 7 日間停止でき、それを過ぎると自動で起動する","無期限に停止できる","停止中もインスタンス料金がかかる","停止するとデータが削除される"],0,
+"RDS は最大 7 日間停止でき、その後自動的に起動される。停止中はインスタンス時間の料金はかからないが、ストレージ料金はかかる。"],
+[COST,"大量のデータを一度だけ処理する Hadoop/Spark のジョブを低コストで実行したい。どの構成が最も適切か。",
+["Amazon EMR でタスクノードにスポットインスタンスを使い、ジョブ終了後にクラスターを終了する","EMR クラスターを常時稼働させる","すべてのノードを専有ホストにする","EC2 に Hadoop を手動で構築し常時稼働させる"],0,
+"EMR では処理用のタスクノードをスポットで賄い、一時的なクラスターとしてジョブ終了後に終了するとコストを最適化できる（データは S3 に保存）。"],
+[COST,"Amazon Redshift の利用量が日によって大きく変わり、使わない時間も長い。クラスターの管理とアイドル時のコストを避けたい。どれが適切か。",
+["Amazon Redshift Serverless","大規模なプロビジョンドクラスターを常時稼働","RDS for PostgreSQL","DynamoDB"],0,
+"Redshift Serverless は使用した容量（RPU 時間）に対して課金され、アイドル時は課金されない。"]
+);
+
+// 分野1：セキュアなアーキテクチャの設計（追加）
+Q.push(
+[SEC,"Lambda 関数から DynamoDB テーブルに書き込ませたい。最小権限の原則に従った設定はどれか。",
+["Lambda の実行ロールに、対象テーブルの ARN に限定した dynamodb:PutItem を許可するポリシーを付ける","実行ロールに AdministratorAccess を付ける","アクセスキーを Lambda の環境変数に保存する","DynamoDB テーブルをパブリックにする"],0,
+"Lambda は実行ロールの権限で AWS にアクセスする。必要なアクションとリソースだけを許可するのが最小権限。"],
+[SEC,"Lambda 関数を VPC 内のプライベートサブネットに接続したところ、インターネット上の外部 API を呼べなくなった。どうすればよいか。",
+["NAT ゲートウェイをパブリックサブネットに置き、プライベートサブネットのルートテーブルで 0.0.0.0/0 を NAT ゲートウェイに向ける","Lambda にパブリック IP を付ける","セキュリティグループのインバウンドを全開放する","インターネットゲートウェイをプライベートサブネットに直接アタッチする"],0,
+"VPC に接続した Lambda の ENI にはパブリック IP が付かない。インターネットへ出るにはプライベートサブネットから NAT ゲートウェイを経由させる。"],
+[SEC,"Systems Manager Parameter Store について正しいものはどれか。",
+["SecureString パラメータは KMS で暗号化して保存でき、標準パラメータは追加料金なしで使える","パラメータは必ず平文で保存される","RDS のパスワードを自動ローテーションする組み込み機能がある","Lambda からは参照できない"],0,
+"Parameter Store は設定値や秘密情報を階層的に保存でき、SecureString は KMS で暗号化される。自動ローテーションが必要なら Secrets Manager。"],
+[SEC,"S3 バケットに保存されるオブジェクトを、アップロード時に必ず SSE-KMS で暗号化させたい。暗号化ヘッダーのないアップロードを拒否するにはどうすればよいか。",
+["バケットのデフォルト暗号化を SSE-KMS に設定する（または、バケットポリシーで s3:x-amz-server-side-encryption 条件を使って拒否する）","CloudFront を前段に置く","S3 Transfer Acceleration を有効にする","バージョニングを有効にする"],0,
+"デフォルト暗号化を設定すると暗号化指定のないオブジェクトも自動で暗号化される。指定方法を強制したい場合はバケットポリシーの条件で拒否する。"],
+[SEC,"S3 への通信を HTTPS（TLS）のみに制限したい。どのバケットポリシーを使うべきか。",
+["aws:SecureTransport が false のリクエストを Deny する","aws:SourceIp を 0.0.0.0/0 に制限する","s3:GetObject をすべて Allow する","aws:MultiFactorAuthPresent を true にする"],0,
+"条件キー aws:SecureTransport で、HTTP（暗号化なし）のリクエストを明示的に拒否できる。"],
+[SEC,"ルートユーザーの扱いとして AWS が推奨するものはどれか。",
+["MFA を有効にし、アクセスキーは作成せず、日常の作業には使わない","日常の管理作業にルートユーザーを使う","ルートユーザーのアクセスキーを CI/CD に使う","パスワードをチームで共有する"],0,
+"ルートユーザーは請求やアカウント設定など限られた作業のみに使い、MFA を必須にする。日常の作業は IAM Identity Center や IAM ロールで行う。"],
+[SEC,"IAM ユーザーが AWS マネジメントコンソールで重要な操作をする際、MFA 認証済みの場合にのみ許可したい。どの方法を使うべきか。",
+["IAM ポリシーの条件に aws:MultiFactorAuthPresent を使う","S3 の MFA Delete を有効にする","パスワードポリシーで長さを 20 文字にする","CloudTrail を有効にする"],0,
+"aws:MultiFactorAuthPresent や aws:MultiFactorAuthAge の条件キーで、MFA を使った認証の場合だけ操作を許可できる。"],
+[SEC,"一時的なセキュリティ認証情報を発行するサービスで、ロールの引き受け（AssumeRole）やフェデレーションに使われるものはどれか。",
+["AWS STS（Security Token Service）","AWS KMS","AWS Certificate Manager","Amazon Cognito ユーザープールのみ"],0,
+"STS は有効期限付きの一時認証情報（アクセスキー、シークレット、セッショントークン）を発行する。"],
+[SEC,"社外の監査担当者に、自社 AWS アカウントのリソースを読み取り専用で確認してもらいたい。相手は自分の AWS アカウントを持っている。安全な方法はどれか。",
+["読み取り専用権限のロールを作り、信頼ポリシーで相手アカウントを許可し、外部 ID（ExternalId）を条件に付ける","IAM ユーザーを作ってアクセスキーをメールで送る","ルートユーザーのパスワードを伝える","全リソースをパブリックにする"],0,
+"クロスアカウントロールと外部 ID を使うと、長期認証情報を渡さず、「混乱した代理」問題も防げる。"],
+[SEC,"組織内のすべてのアカウントで、CloudTrail の無効化やログの削除ができないようにしたい。どの方法が最も効果的か。",
+["SCP で cloudtrail:StopLogging と cloudtrail:DeleteTrail を拒否し、組織の証跡を作成する","各アカウントの管理者に口頭で注意する","CloudWatch アラームのみを設定する","IAM パスワードポリシーを強化する"],0,
+"SCP の拒否は管理者を含むメンバーアカウントのすべてのプリンシパルに適用される。組織の証跡で全アカウントのログを一元管理できる。"],
+[SEC,"新しい AWS アカウントを、ガードレール（予防的・検出的コントロール）とアカウントの自動発行（Account Factory）付きで、ベストプラクティスに沿ったマルチアカウント環境として素早く整備したい。どのサービスを使うべきか。",
+["AWS Control Tower","AWS Config のみ","AWS CloudFormation のみ","AWS Trusted Advisor"],0,
+"Control Tower は Organizations、IAM Identity Center、Config などを組み合わせて、ランディングゾーンとガードレール（コントロール）を自動で構築する。"],
+[SEC,"CloudTrail のログファイルが保存後に改ざんされていないことを検証したい。どの機能を使うべきか。",
+["ログファイルの整合性検証を有効にする","S3 Transfer Acceleration を有効にする","CloudWatch Logs に送るだけ","S3 Intelligent-Tiering を使う"],0,
+"ログファイルの整合性検証を有効にすると、ダイジェストファイル（SHA-256 ハッシュと署名）で改ざんや削除を検出できる。"],
+[SEC,"WAF で、特定の国からのアクセスをブロックし、1 つの IP から 5 分間に 2,000 回を超えるリクエストを制限したい。使うルールはどれか。",
+["地理的一致（Geo match）ルールとレートベースルール","IP セットのみ","ネットワーク ACL のみ","セキュリティグループのみ"],0,
+"AWS WAF は国によるブロック（Geo match）や、一定時間内のリクエスト数で制限するレートベースルールをサポートする。"],
+[SEC,"複数アカウントの AWS WAF ルールやセキュリティグループ、Shield Advanced の保護を、Organizations 全体で一元的に適用・管理したい。どのサービスを使うべきか。",
+["AWS Firewall Manager","AWS Network Firewall のみ","Amazon GuardDuty","AWS Security Hub"],0,
+"Firewall Manager は Organizations 全体で WAF ルール、Shield Advanced、セキュリティグループ、Network Firewall などのポリシーを一元管理し、新しいアカウントにも自動適用する。"],
+[SEC,"VPC の出入りのトラフィックに対して、ステートフルな検査、ドメイン名によるフィルタリング、IPS 機能を持つマネージドファイアウォールを導入したい。どのサービスが適切か。",
+["AWS Network Firewall","セキュリティグループ","ネットワーク ACL","AWS Shield Standard"],0,
+"Network Firewall は VPC 単位で導入するマネージドなファイアウォールで、ステートフル検査、Suricata 互換の IPS ルール、ドメインリストによるフィルタリングに対応する。"],
+[SEC,"GuardDuty で検出した高リスクの検出結果に対して、自動で該当インスタンスを隔離したい。どの構成が適切か。",
+["EventBridge ルールで GuardDuty の検出結果を受け取り、Lambda でインスタンスのセキュリティグループを隔離用に変更する","GuardDuty の設定でインスタンスを自動削除する","CloudTrail を無効にする","Trusted Advisor から手動で対応する"],0,
+"GuardDuty の検出結果は EventBridge に送られる。ルールで Lambda や SSM Automation を起動して自動修復できる。"],
+[SEC,"セキュリティインシデントの調査で、GuardDuty の検出結果に関連するリソースの振る舞いや関係性をグラフで可視化して、根本原因を調べたい。どのサービスを使うべきか。",
+["Amazon Detective","Amazon Macie","AWS Config","AWS Artifact"],0,
+"Detective は CloudTrail、VPC フローログ、GuardDuty などのデータから関係性を自動で分析・可視化し、調査を支援する。"],
+[SEC,"AWS の SOC レポートや PCI DSS の準拠レポートなど、コンプライアンス関連のドキュメントをダウンロードしたい。どのサービスを使うべきか。",
+["AWS Artifact","AWS Audit Manager","AWS Config","AWS Security Hub"],0,
+"AWS Artifact は AWS のコンプライアンスレポートや契約（BAA など）をセルフサービスで入手できるポータル。"],
+[SEC,"Aurora MySQL へのデータベースログインで、パスワードの代わりに IAM の認証情報を使いたい。どの機能を使うべきか。",
+["IAM データベース認証","Secrets Manager のみ","KMS キーポリシー","Cognito ID プール"],0,
+"RDS/Aurora の MySQL と PostgreSQL は IAM データベース認証に対応し、認証トークン（15 分有効）で接続できる。"],
+[SEC,"EC2 インスタンスメタデータサービスを狙った SSRF 攻撃のリスクを減らしたい。推奨される設定はどれか。",
+["IMDSv2（セッショントークン必須）を強制する","インスタンスメタデータを使うために IMDSv1 のみにする","インスタンスにパブリック IP を付ける","IAM ロールを外してアクセスキーを使う"],0,
+"IMDSv2 はセッショントークンが必要な PUT リクエストを要求するため、SSRF による認証情報の窃取を防ぎやすい。"],
+[SEC,"EBS ボリュームのスナップショットを別のアカウントと共有したい。スナップショットはカスタマーマネージドキーで暗号化されている。必要なことはどれか。",
+["スナップショットの共有設定に加えて、KMS キーポリシーで相手アカウントにキーの使用を許可する","暗号化を解除してから共有する","AWS マネージドキーで暗号化されたスナップショットのまま共有する","共有はできない"],0,
+"暗号化されたスナップショットを共有するには、カスタマーマネージドキーへのアクセスも相手に許可する必要がある。AWS マネージドキー（aws/ebs）で暗号化されたものは共有できない。"],
+[SEC,"Amazon Cognito ID プール（フェデレーテッドアイデンティティ）の主な役割として正しいものはどれか。",
+["認証済み（またはゲスト）ユーザーに、AWS サービスへアクセスするための一時的な AWS 認証情報を発行する","ユーザーのパスワードを保存する","Web サイトの静的コンテンツを配信する","API のレート制限を行う"],0,
+"ID プールは、ユーザープールや外部 IdP で認証したユーザーに IAM ロールに基づく一時認証情報を払い出す。モバイルアプリから直接 S3 にアップロードする場合などに使う。"],
+[SEC,"ALB でユーザー認証を行い、認証済みのユーザーだけをバックエンドのアプリケーションに通したい。アプリのコード変更を最小にしたい。どの方法が適切か。",
+["ALB のリスナールールで Cognito または OIDC の認証アクションを設定する","NLB に変更する","セキュリティグループでユーザーを判定する","Route 53 で認証する"],0,
+"ALB は Cognito ユーザープールや OIDC 準拠の IdP による認証をリスナールールで設定でき、アプリ側に認証処理を実装しなくてよい。"],
+[SEC,"S3 バケットへの 1 つの大きなバケットポリシーが複雑になりすぎている。アプリケーションやチームごとに個別のアクセス制御とホスト名を用意したい。どの機能を使うべきか。",
+["S3 アクセスポイント","S3 マルチリージョンアクセスポイントのみ","S3 Transfer Acceleration","S3 Inventory"],0,
+"S3 アクセスポイントはバケットへの個別のエンドポイントで、それぞれ独自のポリシーを持てる。VPC からのアクセスのみに制限することもできる。"],
+[SEC,"KMS で暗号化された S3 オブジェクトに大量のリクエストがあり、KMS の API 呼び出し料金とスロットリングが問題になっている。どの機能で軽減できるか。",
+["S3 バケットキーを有効にする","SSE-C に変更する","KMS キーを毎日ローテーションする","CloudHSM に移行する"],0,
+"S3 バケットキーはバケット単位のデータキーを使って KMS へのリクエストを大幅に減らし（最大 99%）、コストを削減する。"]
+);
+
+// 分野2：弾力性に優れたアーキテクチャの設計（追加）
+Q.push(
+[RES,"RTO と RPO の説明として正しいものはどれか。",
+["RTO は障害から復旧するまでに許容される時間、RPO はどの時点までのデータ損失を許容するか（許容されるデータ損失の期間）","RTO はデータ損失の量、RPO は復旧時間","どちらもコストの指標","どちらも可用性のパーセンテージ"],0,
+"RTO（目標復旧時間）はサービス停止の許容時間、RPO（目標復旧時点）は失ってもよいデータの期間。両方が短いほどコストが高くなる。"],
+[RES,"DR リージョンで、本番と同じ構成を縮小したサイズで常時稼働させ、災害時にはスケールアップしてトラフィックを切り替えたい。この戦略はどれか。",
+["ウォームスタンバイ","バックアップと復元","パイロットライト","マルチサイト アクティブ/アクティブ"],0,
+"ウォームスタンバイは縮小版の完全な環境を常時稼働させる。パイロットライトより RTO が短く、マルチサイトより安い。"],
+[RES,"オンプレミスのサーバー群を、ブロックレベルの継続的なレプリケーションで AWS に複製し、災害時に数分で AWS 上に起動したい。どのサービスを使うべきか。",
+["AWS Elastic Disaster Recovery（AWS DRS）","AWS Backup のみ","AWS DataSync","AWS Snowball"],0,
+"Elastic Disaster Recovery は物理・仮想・クラウドのサーバーを AWS へ継続的にレプリケーションし、低コストのステージング領域から数分で復旧できる。"],
+[RES,"RDS for MySQL のマルチ AZ 配置で、フェイルオーバー時にアプリケーションが行うべきことはどれか。",
+["何もしなくてよい。エンドポイントの DNS 名は変わらず、スタンバイを指すように更新される（再接続は必要）","新しいエンドポイント名に設定を書き換える","スタンバイの IP アドレスを手動で設定する","リードレプリカを手動で昇格させる"],0,
+"マルチ AZ のフェイルオーバーでは DNS の CNAME がスタンバイを指すように自動で切り替わる。アプリはエンドポイントを変えず、再接続すればよい。"],
+[RES,"RDS のリードレプリカを別リージョンに作成しておくメリットとして正しいものはどれか。",
+["別リージョンの読み取りレイテンシーを下げ、災害時には昇格させてスタンドアロンの DB として使える","自動フェイルオーバーで数秒で切り替わる","書き込みもできる","バックアップが不要になる"],0,
+"クロスリージョンリードレプリカは読み取りのスケールと DR に使える。昇格は手動（または自動化スクリプト）で行う。"],
+[RES,"RDS のバックアップについて正しいものはどれか。",
+["自動バックアップは最大 35 日間保持でき、その期間内の任意の時点に復元できる。手動スナップショットは明示的に削除するまで残る","自動バックアップは無期限に保持される","スナップショットから復元すると元のインスタンスが上書きされる","手動スナップショットはインスタンス削除時に必ず消える"],0,
+"ポイントインタイム復元は新しい DB インスタンスとして作成される。手動スナップショットは削除するまで保持される。"],
+[RES,"Auto Scaling グループが、新しく起動したインスタンスのアプリケーションが起動しきる前にヘルスチェックに失敗して終了させてしまう。どうすべきか。",
+["ヘルスチェックの猶予期間を、アプリの起動時間より長く設定する","ヘルスチェックを無効にする","最小キャパシティを 0 にする","スケーリングクールダウンを 0 にする"],0,
+"ヘルスチェックの猶予期間（grace period）の間は、起動直後のインスタンスのヘルスチェック結果が無視される。"],
+[RES,"ALB に新しいリクエストを送らずに、処理中のリクエストが完了するまで待ってからインスタンスを登録解除したい。どの設定か。",
+["登録解除の遅延（Connection Draining）","スティッキーセッション","クロスゾーン負荷分散","スロースタートモード"],0,
+"登録解除の遅延を設定すると、登録解除中のターゲットに対する既存の接続を指定時間（デフォルト 300 秒）維持する。"],
+[RES,"Auto Scaling グループのインスタンスで、スケールインで終了する前に、ログを S3 に退避する処理を確実に実行したい。どの機能を使うべきか。",
+["ライフサイクルフック","スケジュールされたスケーリング","起動テンプレートのユーザーデータ","スケールイン保護を全インスタンスに設定"],0,
+"ライフサイクルフックで、起動時や終了時にインスタンスを待機状態にして、カスタム処理を実行してから続行できる。"],
+[RES,"ALB の背後の Auto Scaling グループで、インスタンス数を常に最低 4 台、2 つの AZ に均等に配置したい。1 つの AZ が停止しても、最低 4 台で処理を続けたい。最小キャパシティの設定はどれか。",
+["各 AZ に 4 台ずつ、合計 8 台","合計 4 台","合計 2 台","合計 6 台"],0,
+"1 つの AZ が停止しても 4 台残るようにするには、2 AZ に 4 台ずつの 8 台が必要。3 AZ なら各 2 台の合計 6 台で済む。"],
+[RES,"ALB のクロスゾーン負荷分散について正しいものはどれか。",
+["ALB では常に有効（ターゲットグループ単位で無効化可能）で、すべての AZ の登録ターゲットに均等に分散する","ALB では常に無効","NLB ではデフォルトで有効で無料","AZ 間で必ずデータ転送料金がかかる"],0,
+"ALB ではデフォルトで有効で AZ 間の料金はかからない。NLB/GWLB ではデフォルト無効で、有効にすると AZ 間データ転送料金がかかる。"],
+[RES,"EFS の可用性について正しいものはどれか。",
+["リージョナルなファイルシステムは複数の AZ にデータを冗長保存し、各 AZ のマウントターゲットからアクセスできる","1 つの AZ にしか保存されない","EC2 1 台からしかマウントできない","Windows からのみ利用できる"],0,
+"EFS の Standard（リージョナル）クラスは複数 AZ にデータを保存する。コストを下げたいなら One Zone クラスもある。"],
+[RES,"SQS キューに溜まったメッセージ数に応じて、処理用の EC2 Auto Scaling グループを増減させたい。最適な指標はどれか。",
+["インスタンス 1 台あたりのバックログ（ApproximateNumberOfMessagesVisible ÷ インスタンス数）を使ったターゲット追跡","EC2 の CPU 使用率のみ","ALB のリクエスト数","EBS の IOPS"],0,
+"キューの深さをインスタンス数で割ったバックログをカスタムメトリクスにしてターゲット追跡すると、処理量に合わせてスケールできる。"],
+[RES,"Lambda 関数を SQS キューのイベントソースとして使う場合の動作として正しいものはどれか。",
+["Lambda がキューをポーリングしてバッチで関数を呼び出し、成功したメッセージを削除する。失敗したメッセージは可視性タイムアウト後に再処理される","SQS が Lambda を非同期で直接プッシュ呼び出しする","メッセージは処理の成否にかかわらず即座に削除される","FIFO キューには使えない"],0,
+"イベントソースマッピングでは Lambda サービスがポーリングする。失敗したメッセージは再度見えるようになり、最大受信回数を超えると DLQ に送られる。"],
+[RES,"マイクロサービス間で HTTP の同期呼び出しを多用しており、下流サービスの遅延が上流の全体の障害につながっている。改善策として最も適切なものはどれか。",
+["非同期化できる処理を SQS や EventBridge 経由にし、リトライはエクスポネンシャルバックオフとジッターで行う","すべてのタイムアウトを無制限にする","リトライを即座に無制限に繰り返す","すべてのサービスを 1 台にまとめる"],0,
+"非同期メッセージングで疎結合にし、リトライはバックオフとジッターで行うと、障害の連鎖や過負荷を防ぎやすい。"],
+[RES,"API Gateway で、特定のクライアントからの過剰なリクエストでバックエンドが過負荷になるのを防ぎたい。どの機能を使うべきか。",
+["使用量プランと API キーによるスロットリング・クォータ","CloudFront のキャッシュ無効化","Lambda のメモリ増加","Route 53 のヘルスチェック"],0,
+"API Gateway はステージや使用量プランごとにスロットリング（レートとバースト）とクォータを設定でき、超過時は 429 を返す。"],
+[RES,"S3 の耐久性と可用性について正しいものはどれか。",
+["S3 Standard は 99.999999999%（イレブンナイン）の耐久性を持ち、データを 3 つ以上の AZ に保存する","S3 One Zone-IA も 3 つの AZ に保存される","S3 の耐久性はストレージクラスによって大きく異なり Standard は 99.9%","S3 は 1 つのサーバーにのみ保存される"],0,
+"S3 の各ストレージクラスはイレブンナインの耐久性を目標とする。One Zone-IA は 1 つの AZ のみに保存されるため AZ の消失に弱い。"],
+[RES,"マルチリージョンで S3 にアクセスするアプリケーションで、単一のグローバルなエンドポイントから、最も近いリージョンのバケットに自動でルーティングし、フェイルオーバーもしたい。どの機能を使うべきか。",
+["S3 マルチリージョンアクセスポイント","S3 Transfer Acceleration","CloudFront のみ","S3 Select"],0,
+"マルチリージョンアクセスポイントは複数リージョンのバケットへの単一エンドポイントを提供し、レプリケーションと組み合わせてフェイルオーバーにも使える。"],
+[RES,"ECS サービスで、タスクが異常終了したときに自動で置き換え、指定したタスク数を常に維持したい。どの機能が担うか。",
+["ECS サービスのスケジューラー（希望タスク数の維持）","ECS タスク定義のみ","CloudWatch Logs","ECR"],0,
+"ECS サービスは希望タスク数を維持し、異常なタスクを自動で置き換える。ALB と統合してヘルスチェックもできる。"],
+[RES,"Kubernetes を使ったコンテナアプリケーションを、オープンソースの Kubernetes との互換性を保ったまま AWS で運用したい。コントロールプレーンの管理はしたくない。どのサービスを使うべきか。",
+["Amazon EKS","Amazon ECS","AWS App Runner","AWS Batch"],0,
+"EKS はマネージドな Kubernetes コントロールプレーンを複数 AZ で提供する。ワーカーは EC2（マネージドノードグループ）や Fargate を選べる。"],
+[RES,"Route 53 の複数値回答ルーティングの説明として正しいものはどれか。",
+["ヘルスチェックに合格したリソースの IP アドレスを最大 8 つまでランダムに返す","最もレイテンシーが低い 1 つのリソースを返す","ユーザーの国に基づいて返す","重みの比率に応じて返す"],0,
+"複数値回答ルーティングは複数の正常なレコードを返す、簡易的な DNS レベルの負荷分散。ロードバランサーの代替にはならない。"],
+[RES,"Route 53 で、ALB や CloudFront ディストリビューションなどの AWS リソースを、ゾーンの頂点（example.com）に向けたい。どのレコードを使うべきか。",
+["エイリアスレコード","CNAME レコード","MX レコード","TXT レコード"],0,
+"CNAME はゾーンの頂点（Zone Apex）に作成できない。エイリアスレコードは頂点にも使え、AWS リソースへのクエリは無料。"],
+[RES,"Elastic Beanstalk のデプロイポリシーのうち、既存のインスタンスに影響を与えずに新しいインスタンス群でデプロイし、成功したら入れ替える方式で、失敗時のロールバックが速いのはどれか。",
+["Immutable（イミュータブル）","All at once","Rolling","Rolling with additional batch"],0,
+"Immutable デプロイは新しい Auto Scaling グループに新バージョンを展開してから切り替えるため、失敗時は新しいインスタンスを終了するだけで戻せる。"],
+[RES,"インフラ構成をコードで定義し、同じ環境を別リージョンに再現できるようにして、DR 時の復旧を速くしたい。どのサービスを使うべきか。",
+["AWS CloudFormation（または AWS CDK）","AWS Config","AWS Trusted Advisor","Amazon CloudWatch"],0,
+"CloudFormation でインフラをコード化すると、テンプレートから別リージョンやアカウントに同じ環境を迅速に作成できる。StackSets で複数アカウント・リージョンに一括展開も可能。"],
+[RES,"ElastiCache for Redis で、プライマリノードの障害時に自動でレプリカに切り替えたい。どの設定を使うべきか。",
+["レプリカを別 AZ に配置し、マルチ AZ と自動フェイルオーバーを有効にする","Memcached に変更する","ノードを 1 つにする","バックアップを無効にする"],0,
+"Redis（Valkey）のレプリケーショングループでマルチ AZ を有効にすると、プライマリ障害時にレプリカが自動昇格する。"]
+);
+
+// 分野3：高パフォーマンスなアーキテクチャの設計（追加）
+Q.push(
+[PERF,"CloudFront で、動的コンテンツ（API）と静的コンテンツ（画像）を 1 つのディストリビューションで配信したい。パスごとにオリジンとキャッシュ設定を変える方法はどれか。",
+["複数のオリジンを設定し、キャッシュ動作（ビヘイビア）をパスパターンごとに定義する","ディストリビューションを 2 つ作り、DNS で切り替える","オリジンを 1 つにして TTL を 0 にする","Route 53 の加重ルーティングを使う"],0,
+"CloudFront はパスパターン（/api/*、/images/* など）ごとにキャッシュ動作を定義し、異なるオリジンとキャッシュポリシーを指定できる。"],
+[PERF,"CloudFront のキャッシュヒット率が低い。リクエストのクエリ文字列や Cookie、ヘッダーがすべてキャッシュキーに含まれていることが原因である。どう改善すべきか。",
+["キャッシュポリシーで、レスポンスに影響する値だけをキャッシュキーに含める","TTL を 0 にする","オリジンを増やす","価格クラスを All にする"],0,
+"キャッシュキーに含める値が多いほどキャッシュが細分化され、ヒット率が下がる。必要なものだけを含め、オリジンに渡すだけの値はオリジンリクエストポリシーで指定する。"],
+[PERF,"CloudFront のエッジで、リクエストヘッダーの書き換えや簡単なリダイレクトを、非常に軽量・低コストで行いたい。どの機能が適切か。",
+["CloudFront Functions","Lambda@Edge","EC2 のリバースプロキシ","API Gateway"],0,
+"CloudFront Functions は軽量な JavaScript をビューワーリクエスト/レスポンスで実行し、低レイテンシー・低コスト。ネットワークアクセスや長い処理が必要なら Lambda@Edge を使う。"],
+[PERF,"S3 バケット内の同じプレフィックスに対して非常に高いリクエストレートがある。S3 のパフォーマンスについて正しいものはどれか。",
+["プレフィックスあたり毎秒 3,500 件の PUT/COPY/POST/DELETE と 5,500 件の GET/HEAD をサポートし、プレフィックスを分けると並列で拡張できる","バケットあたり毎秒 100 件が上限","ファイル名にランダムなハッシュを付けないと性能が出ない","GET の性能はストレージクラスに関係なく 1 秒 1 件"],0,
+"S3 はプレフィックスごとにリクエストレートがスケールする。複数のプレフィックスに分散させると並列でスループットを上げられる。"],
+[PERF,"S3 から大きなファイルをダウンロードする際の速度を上げたい。どの方法が有効か。",
+["バイト範囲指定の GET（Range ヘッダー）で並列にダウンロードする","S3 Glacier に移動する","バージョニングを有効にする","オブジェクトを 1 つの小さなファイルに圧縮する"],0,
+"Range ヘッダーで複数の部分を並列に取得すると、スループットが上がり、失敗した部分だけ再取得できる。"],
+[PERF,"RDS for MySQL で、読み取りクエリが増えて CPU 使用率が高い。書き込みは少ない。アプリの読み取りを分散させて性能を改善したい。最も適切なのはどれか。",
+["リードレプリカを作成し、読み取りクエリをレプリカのエンドポイントに向ける","マルチ AZ を有効にしてスタンバイに読み取りを送る","ストレージを HDD に変更する","バックアップ保持期間を延ばす"],0,
+"リードレプリカで読み取りを分散できる。標準のマルチ AZ のスタンバイは読み取りに使えない。"],
+[PERF,"RDS の性能問題の原因となっている SQL や待機イベントを、ダッシュボードで分析したい。どの機能を使うべきか。",
+["Performance Insights（または CloudWatch Database Insights）","AWS Config","VPC フローログ","AWS Trusted Advisor"],0,
+"Performance Insights は DB 負荷を待機イベント、SQL、ホスト、ユーザーごとに可視化し、ボトルネックを特定できる。"],
+[PERF,"DynamoDB のテーブルで、特定のパーティションキーにアクセスが集中して（ホットパーティション）スロットリングが発生している。根本的な対策はどれか。",
+["カーディナリティの高いパーティションキーを選ぶ、またはキーにサフィックスを付けて書き込みを分散する","テーブルを削除して作り直すだけ","LSI を追加する","TTL を有効にする"],0,
+"アクセスが均等に分散するパーティションキー設計が重要。書き込みシャーディング（ランダムや計算済みのサフィックス）で分散させる方法もある。"],
+[PERF,"DynamoDB テーブルの項目の変更（挿入・更新・削除）をほぼリアルタイムで捕捉し、Lambda で別のシステムに反映したい。どの機能を使うべきか。",
+["DynamoDB Streams","DAX","グローバルセカンダリインデックス","PITR"],0,
+"DynamoDB Streams は項目レベルの変更を時系列で最大 24 時間保持し、Lambda のトリガーとして処理できる。"],
+[PERF,"DynamoDB の Scan 操作がテーブル全体を読み込むため遅く、キャパシティを大量に消費している。改善方法として最も適切なのはどれか。",
+["アクセスパターンに合わせたキーやインデックスを設計し、Query を使う","Scan の結果をすべてアプリでフィルタする","テーブルのサイズを増やす","強力な整合性のある読み込みに変更する"],0,
+"Query はパーティションキーで対象を絞り込むため効率的。必要に応じて GSI を作成する。Scan は大量のデータを読み込むため避ける。"],
+[PERF,"DynamoDB の読み込み整合性について正しいものはどれか。",
+["デフォルトは結果整合性のある読み込みで、強力な整合性のある読み込みは結果整合性の 2 倍の読み込みキャパシティを消費する","デフォルトは強力な整合性","GSI でも強力な整合性のある読み込みができる","整合性の違いはコストに影響しない"],0,
+"結果整合性の読み込みは 1 RCU で 4KB を毎秒 2 回、強力な整合性は 1 回。GSI は結果整合性のみ。"],
+[PERF,"Lambda 関数の処理時間が長い。CPU 性能を上げたい。どの設定を変更すべきか。",
+["メモリ割り当てを増やす（CPU はメモリに比例して割り当てられる）","タイムアウトを短くする","エフェメラルストレージを減らす","同時実行数を減らす"],0,
+"Lambda の CPU はメモリ設定（128MB〜10,240MB）に比例して割り当てられる。メモリを増やすと処理時間が短くなり、総コストが下がる場合もある。"],
+[PERF,"Lambda 関数の制限として正しいものはどれか。",
+["最大実行時間は 15 分で、これを超える処理には向かない","最大実行時間は 24 時間","メモリは最大 512MB","コンテナイメージは使えない"],0,
+"Lambda の最大タイムアウトは 900 秒（15 分）。長時間処理には ECS/Fargate、AWS Batch、Step Functions での分割などを検討する。"],
+[PERF,"ユーザーがアップロードした画像を S3 に保存したら、自動でサムネイルを作成したい。最もシンプルでスケーラブルな構成はどれか。",
+["S3 のイベント通知で Lambda 関数を起動し、サムネイルを作成して別のバケット（またはプレフィックス）に保存する","EC2 で S3 を 1 分ごとにポーリングする","ユーザーに手動でサムネイルもアップロードさせる","CloudFront でリサイズする設定を手動で行う"],0,
+"S3 イベント通知（または EventBridge）で Lambda を起動するのがサーバーレスの定番構成。同じバケットに書き戻すと無限ループになるため注意する。"],
+[PERF,"Web とモバイルのクライアントに、複数のデータソースからのデータを 1 回のリクエストで必要な分だけ返す GraphQL API を、リアルタイムのサブスクリプション付きで提供したい。どのサービスが適切か。",
+["AWS AppSync","Amazon API Gateway REST API","Amazon SQS","AWS Step Functions"],0,
+"AppSync はマネージドな GraphQL サービスで、DynamoDB、Lambda、HTTP など複数のデータソースを統合し、WebSocket によるリアルタイム更新に対応する。"],
+[PERF,"チャットアプリで、サーバーからクライアントへ双方向のリアルタイム通信を、サーバーレスで実装したい。どの機能が適切か。",
+["API Gateway WebSocket API","API Gateway REST API のポーリング","S3 の静的ホスティング","CloudFront の署名付き URL"],0,
+"API Gateway の WebSocket API は永続的な双方向接続を管理し、Lambda などのバックエンドからクライアントへメッセージを送信できる。"],
+[PERF,"全文検索、ログ分析、可視化（ダッシュボード）を行いたい。どのサービスが適切か。",
+["Amazon OpenSearch Service","Amazon RDS","Amazon DynamoDB","Amazon S3 Glacier"],0,
+"OpenSearch Service は全文検索やログ分析のためのマネージドサービスで、OpenSearch Dashboards で可視化できる。"],
+[PERF,"S3 上のデータレイクのメタデータ（テーブル定義）を管理し、ETL ジョブでデータを変換したい。サーバーレスで行いたい。どのサービスを使うべきか。",
+["AWS Glue（データカタログ、クローラー、ETL ジョブ）","Amazon EMR を常時稼働","Amazon RDS","AWS DataSync"],0,
+"AWS Glue はクローラーでスキーマを検出してデータカタログに登録し、Spark ベースのサーバーレス ETL を実行する。Athena や Redshift Spectrum はこのカタログを使う。"],
+[PERF,"データレイク上のテーブルや列単位のきめ細かいアクセス権限を一元管理したい。どのサービスを使うべきか。",
+["AWS Lake Formation","IAM ポリシーのみ","S3 バケットポリシーのみ","Amazon Macie"],0,
+"Lake Formation はデータレイクの構築と、データベース・テーブル・列・行単位のアクセス制御を一元管理する。"],
+[PERF,"ビジネスユーザー向けに、インタラクティブな BI ダッシュボードをサーバーレスで提供したい。どのサービスを使うべきか。",
+["Amazon QuickSight","Amazon Athena のみ","AWS Glue","Amazon Kinesis"],0,
+"QuickSight はサーバーレスの BI サービスで、Athena、Redshift、RDS、S3 などのデータを可視化できる。"],
+[PERF,"Kinesis Data Streams のスループットが不足し、書き込み時に ProvisionedThroughputExceeded エラーが出る。どう対処すべきか。",
+["シャード数を増やす（またはオンデマンドモードにする）","保持期間を延ばす","コンシューマーを減らす","レコードを大きくまとめず 1 バイトずつ送る"],0,
+"1 シャードあたり書き込みは毎秒 1MB または 1,000 レコード。シャードの分割やオンデマンドキャパシティモードでスループットを増やす。"],
+[PERF,"Kinesis Data Streams で複数のコンシューマーが同じストリームを読み、読み取りスループットが不足している。各コンシューマーに専用のスループットを割り当てたい。どの機能を使うべきか。",
+["拡張ファンアウト（Enhanced Fan-Out）","シャードの結合","保持期間の短縮","SQS に置き換える"],0,
+"拡張ファンアウトは、コンシューマーごとにシャードあたり毎秒 2MB の専用スループットをプッシュ型で提供する。"],
+[PERF,"EC2 インスタンス間のネットワーク性能を最大化したい（高い PPS、低いレイテンシー）。追加料金なしで使える機能はどれか。",
+["拡張ネットワーキング（ENA）","Elastic IP","NAT ゲートウェイ","VPC ピアリング"],0,
+"ENA による拡張ネットワーキングは SR-IOV を使い、高帯域・高 PPS・低レイテンシーを実現する。HPC でさらに低レイテンシーが必要なら EFA（Elastic Fabric Adapter）を使う。"],
+[PERF,"密結合な HPC アプリケーション（MPI）で、OS をバイパスしたノード間通信により、非常に低いレイテンシーを実現したい。どれを使うべきか。",
+["Elastic Fabric Adapter（EFA）","ENA のみ","Elastic IP","Gateway Load Balancer"],0,
+"EFA は OS バイパス機能を持つネットワークインターフェイスで、MPI や NCCL を使う HPC・ML の分散処理に向く。"],
+[PERF,"EBS ボリュームの性能を最大限に引き出すため、EBS 専用の帯域を確保したい。どのインスタンス設定が関係するか。",
+["EBS 最適化インスタンス","拡張ネットワーキングを無効にする","インスタンスストアを使う","プレイスメントグループをスプレッドにする"],0,
+"EBS 最適化インスタンスは EBS 用の専用帯域を持つ。現行世代の多くのインスタンスタイプではデフォルトで有効。"],
+[PERF,"EBS ボリュームのサイズやタイプ、IOPS を、インスタンスを停止せずに変更したい。可能か。",
+["Elastic Volumes 機能により、使用中のままサイズ・タイプ・性能を変更できる（サイズの縮小は不可）","必ずインスタンスの停止が必要","スナップショットからの再作成が必須","サイズの縮小もオンラインでできる"],0,
+"Elastic Volumes で稼働中に変更できる。サイズを増やした後は OS 側でファイルシステムの拡張が必要。縮小はできない。"],
+[PERF,"スナップショットから作成した EBS ボリュームで、初回アクセス時の I/O レイテンシー（遅延読み込み）をなくしたい。どの機能を使うべきか。",
+["高速スナップショット復元（FSR）","スナップショットアーカイブ","EBS マルチアタッチ","スループット最適化 HDD"],0,
+"スナップショットから復元したボリュームはブロックが S3 から遅延読み込みされる。FSR を有効にすると作成直後から完全な性能が出る（または事前にすべてのブロックを読み込む）。"],
+[PERF,"オンプレミスのデータセンター内で AWS のサービス（EC2、EBS、RDS など）を、AWS と同じ API で動かしたい。データの所在要件やローカルの低レイテンシー処理が必要である。どれを選ぶべきか。",
+["AWS Outposts","AWS Local Zones","AWS Wavelength","AWS Snowcone"],0,
+"Outposts は AWS が管理するラックやサーバーを自社のデータセンターに設置し、AWS のサービスをオンプレミスで実行する。"],
+[PERF,"特定の大都市圏のユーザーに 1 桁ミリ秒のレイテンシーでアプリケーションを提供したいが、近くに AWS リージョンがない。どのインフラを使うべきか。",
+["AWS Local Zones","AWS Outposts","別リージョンのみを使う","AWS Snowball Edge"],0,
+"Local Zones は大都市圏に配置された AWS インフラで、リージョンの拡張として EC2 などを低レイテンシーで提供する。5G ネットワーク内のエッジなら Wavelength。"],
+[PERF,"Redshift の利用者が、S3 上のデータレイクのデータを、Redshift にロードせずに既存のテーブルと結合してクエリしたい。どの機能を使うべきか。",
+["Redshift Spectrum","Redshift のスナップショット","Redshift の WLM のみ","Amazon Athena のフェデレーテッドクエリのみ"],0,
+"Redshift Spectrum は S3 上のデータを外部テーブルとして直接クエリし、Redshift 内のテーブルと結合できる。"],
+[PERF,"オンプレミスのアプリケーションが iSCSI でブロックストレージを使っている。データを AWS にバックアップし、頻繁にアクセスするデータはローカルで低レイテンシーに使いたい。どれを使うべきか。",
+["Storage Gateway の Volume Gateway（キャッシュ型）","S3 File Gateway","Tape Gateway","Amazon EFS"],0,
+"Volume Gateway はオンプレミスに iSCSI ボリュームを提供する。キャッシュ型はデータを S3 に保存し頻繁なデータをローカルキャッシュ、保管型は全データをローカルに置き非同期で AWS にバックアップする。"],
+[PERF,"NetApp ONTAP の機能（スナップショット、SnapMirror、NFS/SMB/iSCSI のマルチプロトコル）を使う既存のファイルストレージを、AWS にそのまま移行したい。どのサービスが適切か。",
+["Amazon FSx for NetApp ONTAP","Amazon EFS","Amazon FSx for Lustre","AWS Storage Gateway"],0,
+"FSx for NetApp ONTAP は ONTAP のマネージドサービスで、マルチプロトコルと ONTAP のデータ管理機能を提供する。ZFS の場合は FSx for OpenZFS。"]
+);
+
+// 分野4：コストを最適化したアーキテクチャの設計（追加）
+Q.push(
+[COST,"リザーブドインスタンス（RI）のうち、期間中にインスタンスファミリーや OS を変更（交換）できるものはどれか。",
+["コンバーティブル RI","スタンダード RI","スケジュールされた RI","スポットブロック"],0,
+"コンバーティブル RI は同等以上の価値の別の RI に交換できる。割引率はスタンダード RI より低い。"],
+[COST,"RI の支払いオプションのうち、割引率が最も高いものはどれか。",
+["全額前払い","一部前払い","前払いなし","オンデマンド"],0,
+"同じ期間なら、全額前払い > 一部前払い > 前払いなし の順に割引率が高い。期間は 3 年の方が 1 年より割引率が高い。"],
+[COST,"スポットインスタンスの中断に備えて、アプリケーションが取るべき対策として適切なものはどれか。",
+["2 分前の中断通知（インスタンスメタデータや EventBridge）を受けて、処理状態を保存し、複数のインスタンスタイプと AZ に分散する","中断されないように入札価格を高く設定する","1 種類のインスタンスタイプに集中させる","スポットインスタンスでデータベースのプライマリを動かす"],0,
+"スポットは 2 分前に中断通知が届く。チェックポイントの保存、ステートレス化、多様なインスタンスプール（価格と容量の最適化配分戦略）で中断の影響を抑える。"],
+[COST,"EC2 Auto Scaling で、スポットインスタンスの中断リスクを下げつつ低コストを維持したい。推奨される配分戦略はどれか。",
+["価格と容量を考慮した配分戦略（price-capacity-optimized）","最低価格（lowest-price）で 1 つのプールのみ","オンデマンドのみ","スケジュールされたスケーリングのみ"],0,
+"price-capacity-optimized は空き容量が多く中断されにくいプールの中から低価格のものを選ぶ戦略で、AWS が推奨している。"],
+[COST,"Fargate で動かしている、中断されても再実行できるバッチ用コンテナタスクのコストを下げたい。どの方法が適切か。",
+["Fargate Spot を使う","タスクのメモリを増やす","EC2 の専有ホストに移行する","タスク数を常時最大にする"],0,
+"Fargate Spot は最大 70% 割引で Fargate タスクを実行できる。中断時は 2 分前に通知される。"],
+[COST,"負荷が一定の小規模な Web サーバーで、CPU 使用率は通常 5〜10% だが、ときどき短時間だけ高くなる。最もコスト効率のよいインスタンスタイプはどれか。",
+["T 系のバースト可能インスタンス（例：t4g）","C 系のコンピューティング最適化","P 系の GPU インスタンス","X 系のメモリ最適化"],0,
+"T 系はベースライン性能を下回る間に CPU クレジットを貯め、必要なときにバーストする。平均使用率の低いワークロードに向く。"],
+[COST,"Lambda のコストに影響する要素として正しいものはどれか。",
+["リクエスト数と、実行時間 × 割り当てメモリ（GB 秒）","アイドル時間も含めた 24 時間分の料金","関数の数のみ","コードのサイズのみ"],0,
+"Lambda はリクエスト数と GB 秒（実行時間 × メモリ）で課金される。Arm（Graviton）を選ぶと GB 秒単価が安い。プロビジョニングされた同時実行は別料金。"],
+[COST,"API Gateway のコストを下げたい。単純なプロキシ用途で、API キーや使用量プランなどの高度な機能は不要である。どれを選ぶべきか。",
+["HTTP API","REST API","WebSocket API","Edge-optimized REST API"],0,
+"HTTP API は REST API より低コスト・低レイテンシーで、JWT 認証や Lambda/HTTP 統合などの基本機能を備える。"],
+[COST,"単純なシングルページアプリケーションの API 部分として、Lambda 関数に直接 HTTPS エンドポイントを持たせたい。API Gateway の機能は不要で、追加料金をかけたくない。どの機能を使うべきか。",
+["Lambda 関数 URL","ALB","API Gateway REST API","CloudFront Functions"],0,
+"Lambda 関数 URL は関数に専用の HTTPS エンドポイントを追加料金なしで付与できる（認証は IAM または NONE）。"],
+[COST,"コンテナ化された Web アプリケーションを、インフラの設定をほとんどせず、ソースコードやコンテナイメージから自動でビルド・デプロイ・スケールさせたい。どのサービスが最も簡単か。",
+["AWS App Runner","Amazon EKS を自分で構築","EC2 に Docker を手動でインストール","AWS Outposts"],0,
+"App Runner はコンテナの Web アプリや API をフルマネージドで実行し、ロードバランサー、TLS、スケーリングを自動で構成する。"],
+[COST,"毎月の S3 のコストのうち、リクエスト料金が非常に高くなっている。多数の小さなオブジェクトを頻繁に PUT している。最も効果的な対策はどれか。",
+["小さなオブジェクトをまとめて大きなファイルにしてアップロードする（または Firehose などでバッファリングする）","S3 Glacier Deep Archive に直接 PUT する","バージョニングを有効にする","Transfer Acceleration を有効にする"],0,
+"S3 はリクエスト単位でも課金される。オブジェクトをまとめるとリクエスト数が減る。Glacier 系はリクエスト単価が高く、小さなオブジェクトにはオーバーヘッドもかかる。"],
+[COST,"S3 Standard-IA や Glacier 系のストレージクラスを使う際の注意点として正しいものはどれか。",
+["最低保存期間と最小課金オブジェクトサイズ（IA は 128KB）があり、短期間で削除したり小さなオブジェクトが多い場合は割高になる","取り出し料金はかからない","すべてのクラスで最低保存期間はない","小さなオブジェクトほど安くなる"],0,
+"Standard-IA と One Zone-IA は 30 日、Glacier Instant/Flexible は 90 日、Deep Archive は 180 日の最低保存期間がある。取り出し料金もかかる。"],
+[COST,"S3 のストレージの使用状況を組織全体で可視化し、コスト削減の機会（不完全なマルチパートアップロード、非現行バージョンの多さなど）を見つけたい。どの機能を使うべきか。",
+["S3 Storage Lens","S3 Select","S3 Object Lambda","S3 Batch Operations"],0,
+"S3 Storage Lens は組織全体のストレージの使用状況とアクティビティのメトリクスを提供し、コスト最適化やデータ保護の推奨を表示する。"],
+[COST,"失敗したマルチパートアップロードの断片が S3 に残り、気づかないうちに課金されている。自動で削除するにはどうすればよいか。",
+["ライフサイクルルールで「不完全なマルチパートアップロードを削除」する設定を追加する","バージョニングを停止する","バケットを空にして作り直す","S3 Transfer Acceleration を無効にする"],0,
+"ライフサイクルルールの AbortIncompleteMultipartUpload アクションで、指定日数経過した未完了のアップロードを自動で中止・削除できる。"],
+[COST,"異なるリージョン間のデータ転送料金が高い。アプリケーションとデータベースが別々のリージョンにあり、頻繁に通信している。最も効果的な対策はどれか。",
+["アプリケーションとデータベースを同じリージョンに配置する","Direct Connect を契約する","S3 Transfer Acceleration を使う","CloudFront の TTL を 0 にする"],0,
+"リージョン間の通信にはデータ転送料金がかかる。頻繁に通信するコンポーネントは同じリージョンにまとめる。"],
+[COST,"AWS へのデータ転送（インバウンド）とアウトバウンドの料金について正しいものはどれか。",
+["インターネットから AWS へのデータ転送（イン）は基本的に無料で、AWS からインターネットへの転送（アウト）は課金される","インもアウトも常に無料","インだけが課金される","同一 AZ 内のプライベート IP 通信は高額"],0,
+"一般にインバウンドは無料、アウトバウンドは有料。AZ 間やリージョン間の転送も課金される。"],
+[COST,"大量のデータをオンプレミスから AWS へ継続的に送っており、インターネット経由の VPN では帯域が不安定である。また、AWS からオンプレミスへのデータ転送（アウト）も多く、料金を下げたい。どの方法が有効か。",
+["Direct Connect を使う（Direct Connect 経由のデータ転送アウトはインターネット経由より単価が安い）","VPN の本数を増やす","NAT ゲートウェイを増やす","CloudFront を使う"],0,
+"Direct Connect は安定した帯域に加え、データ転送アウトの単価がインターネット経由より安いため、大量転送ではコスト削減にもなる。"],
+[COST,"開発チームが誤って高額なインスタンスタイプ（GPU など）を起動するのを防ぎたい。どの方法が最も効果的か。",
+["IAM ポリシーや SCP の条件（ec2:InstanceType）で、許可するインスタンスタイプを制限する","毎月の請求書を確認する","CloudTrail でログを見る","Trusted Advisor を週に 1 回確認する"],0,
+"ec2:InstanceType 条件キーを使えば、起動できるインスタンスタイプを予防的に制限できる。Budgets の通知と組み合わせるとよい。"],
+[COST,"Savings Plans を購入する前に、どの程度のコミットメントが最適かを判断したい。どのツールで推奨を確認できるか。",
+["AWS Cost Explorer の Savings Plans 推奨","AWS Config","AWS Artifact","Amazon Inspector"],0,
+"Cost Explorer は過去の使用状況に基づき Savings Plans や RI の購入推奨、カバレッジ、使用率のレポートを提供する。"],
+[COST,"ECS on EC2 のクラスターで、タスクの数に合わせて EC2 インスタンスの数も自動で増減させたい。どの機能を使うべきか。",
+["ECS キャパシティプロバイダー（クラスターの Auto Scaling）","ECS サービスのスケジュールのみ","EC2 の手動起動","Elastic Beanstalk"],0,
+"キャパシティプロバイダーは Auto Scaling グループと連携し、タスクの配置に必要なインスタンス数を自動で管理する（マネージドスケーリング）。"],
+[COST,"負荷テスト環境を毎回同じ構成で作り、テスト後は完全に削除してコストを抑えたい。最も適切な方法はどれか。",
+["CloudFormation のスタックとして定義し、テスト時に作成してテスト後にスタックを削除する","手動で毎回作って手動で削除する","常時起動しておく","RI を購入する"],0,
+"IaC で環境を定義しておけば、必要なときだけ作成し、スタックの削除でリソースをまとめて片付けられる。"],
+[COST,"アクセスがほとんどない時間帯がある小規模な社内システムのデータベースで、DynamoDB と RDS を比較している。データモデルはシンプルなキーバリューで、使った分だけ払いたい。どれが適切か。",
+["DynamoDB のオンデマンドモード","大きな RDS インスタンスの常時稼働","Redshift のプロビジョンドクラスター","EC2 上の Oracle"],0,
+"シンプルなキーバリューのアクセスなら DynamoDB のオンデマンドが、リクエスト単位の課金で低トラフィック時のコストを抑えられる。"],
+[COST,"CloudWatch Logs のストレージ料金が増え続けている。ログはデフォルトで無期限に保存されている。最も簡単な削減方法はどれか。",
+["ロググループの保持期間を設定し、長期保存が必要なものは S3 にエクスポートする","CloudTrail を無効にする","詳細モニタリングを有効にする","ログを DynamoDB に保存する"],0,
+"CloudWatch Logs の保持期間はデフォルトで「失効しない」。保持期間を設定し、長期保管用は S3（さらに Glacier）に移すと安い。"],
+[COST,"EC2 の詳細モニタリング（1 分間隔）を全インスタンスで有効にしているが、コストに見合っていない。基本モニタリングの間隔はどれか。",
+["5 分間隔（無料）","1 秒間隔","1 時間間隔","1 日間隔"],0,
+"EC2 の基本モニタリングは 5 分間隔で無料。詳細モニタリングは 1 分間隔で有料。メモリ使用率などは CloudWatch エージェントでカスタムメトリクスとして送る。"],
+[COST,"使われていない NAT ゲートウェイや ALB が、テスト後に残ったままになって課金されている。これらのリソースの料金について正しいものはどれか。",
+["NAT ゲートウェイや ALB は、トラフィックがなくても時間単位の料金がかかる","トラフィックがなければ無料","停止しておけば無料","初月のみ課金される"],0,
+"NAT ゲートウェイと ELB は稼働時間に対する料金に加えて、処理データ量（または LCU）に対する料金がかかる。不要なら削除する。"],
+[COST,"パブリック IPv4 アドレスの料金について正しいものはどれか。",
+["使用中か未使用かを問わず、パブリック IPv4 アドレス（Elastic IP を含む）には時間単位の料金がかかる","Elastic IP は常に無料","EC2 にアタッチされていれば無料","IPv6 アドレスにも同じ料金がかかる"],0,
+"2024 年 2 月から、すべてのパブリック IPv4 アドレスに時間単位の料金がかかる。不要な Elastic IP は解放し、可能なら IPv6 やプライベート接続を活用する。"],
+[COST,"ほぼ毎日 1 回だけ実行され、それぞれ 30 分〜2 時間かかるデータ処理ジョブがある。サーバー管理はしたくない。Lambda の制限を超える場合、コスト効率のよい選択肢はどれか。",
+["EventBridge スケジューラーで ECS Fargate タスクを起動する","24 時間稼働の EC2 インスタンスで cron を実行する","Lambda のタイムアウトを 2 時間にする","専有ホストを使う"],0,
+"Lambda の上限は 15 分。Fargate タスクは実行中のみ課金され、EventBridge スケジューラーで定期起動できる。AWS Batch も選択肢。"],
+[COST,"長期保存が必要な大量のバックアップを、テープライブラリから AWS に移行したい。既存のバックアップソフトウェアはそのまま使いたい。どれを選ぶべきか。",
+["Storage Gateway の Tape Gateway（仮想テープを S3 / Glacier に保存）","S3 File Gateway","Amazon EFS","AWS DataSync"],0,
+"Tape Gateway は仮想テープライブラリ（VTL）として既存のバックアップソフトウェアから利用でき、アーカイブしたテープは Glacier / Deep Archive に低コストで保存される。"]
+);
+
+</script>
+
+<script>
+(function(){
+"use strict";
+const LETTERS=["A","B","C","D"];
+const KEY="saaQuiz.v1";
+const $=id=>document.getElementById(id);
+
+// Q の要素: [分野, 問題文, [選択肢4つ], 正解の番号(0-3), 解説]
+const QUESTIONS=Q.map((q,i)=>({id:i,cat:q[0],text:q[1],choices:q[2],answer:q[3],exp:q[4]}));
+const CATS=[...new Set(QUESTIONS.map(q=>q.cat))];
+
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{runs:[],stats:{}}}catch(e){return{runs:[],stats:{}}}}
+function save(d){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+let data=load();
+
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function pct(c,t){return t?Math.round(c/t*1000)/10:0}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function fmtDate(t){const d=new Date(t),p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
+function show(id){["home","quiz","result"].forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0)}
+
+// ---------- ホーム ----------
+$("cats").innerHTML=CATS.map((c,i)=>{const n=QUESTIONS.filter(q=>q.cat===c).length;return `<label class="row"><input type="checkbox" class="catcb" value="${i}" checked> ${esc(c)}（${n}）</label>`}).join("");
+
+function pool(){
+  const sel=new Set([...document.querySelectorAll(".catcb:checked")].map(e=>CATS[+e.value]));
+  const src=$("source").value;
+  return QUESTIONS.filter(q=>{
+    if(!sel.has(q.cat))return false;
+    const s=data.stats[q.id];
+    if(src==="unseen")return !s;
+    if(src==="weak")return s&&s.w>0;
+    return true;
+  });
+}
+function updatePool(){const n=pool().length;$("poolInfo").textContent=`出題できる問題：${n} 問（全 ${QUESTIONS.length} 問）`;$("startBtn").disabled=n===0}
+document.querySelectorAll(".catcb").forEach(e=>e.addEventListener("change",updatePool));
+$("source").addEventListener("change",updatePool);
+
+function renderHome(){
+  updatePool();
+  const runs=data.runs;
+  const tq=runs.reduce((a,r)=>a+r.total,0),tc=runs.reduce((a,r)=>a+r.correct,0);
+  const seen=Object.keys(data.stats).length;
+  $("totals").innerHTML=`
+    <div><div class="n">${runs.length}</div><div class="l">実施回数</div></div>
+    <div><div class="n">${tq?pct(tc,tq)+"%":"—"}</div><div class="l">通算正答率（${tc}/${tq}）</div></div>
+    <div><div class="n">${seen}/${QUESTIONS.length}</div><div class="l">解いた問題数</div></div>`;
+  // 分野別（問題ごとの通算）
+  const rows=CATS.map(c=>{let r=0,w=0;QUESTIONS.filter(q=>q.cat===c).forEach(q=>{const s=data.stats[q.id];if(s){r+=s.r;w+=s.w}});return{c,r,w}});
+  $("catStats").innerHTML=tq?`<table><tr><th>分野</th><th class="num">解答数</th><th class="num">正答率</th></tr>${rows.map(x=>`<tr><td>${esc(x.c)}</td><td class="num">${x.r+x.w}</td><td class="num">${x.r+x.w?pct(x.r,x.r+x.w)+"%":"—"}</td></tr>`).join("")}</table>`:"";
+  $("history").innerHTML=runs.length?`<table><tr><th>#</th><th>日時</th><th class="num">正解</th><th class="num">正答率</th><th>判定</th></tr>${runs.map((r,i)=>({r,i})).reverse().map(({r,i})=>{const p=pct(r.correct,r.total);return `<tr><td>${i+1}</td><td>${fmtDate(r.date)}</td><td class="num">${r.correct}/${r.total}</td><td class="num">${p}%</td><td class="${p>=72?"pass":"fail"}">${p>=72?"合格圏":"あと少し"}</td></tr>`}).join("")}</table><p class="small">合格の目安は正答率 72%（1000 点中 720 点）。</p>`:`<p class="small">まだ記録はありません。</p>`;
+}
+let resetArmed=false;
+$("resetBtn").onclick=()=>{
+  if(!resetArmed){resetArmed=true;$("resetBtn").textContent="もう一度押すと消去します";setTimeout(()=>{resetArmed=false;$("resetBtn").textContent="履歴を消去"},4000);return}
+  resetArmed=false;$("resetBtn").textContent="履歴を消去";data={runs:[],stats:{}};save(data);renderHome();
+};
+
+// ---------- 出題 ----------
+let S=null;
+function start(qs){
+  S={qs:qs.map(q=>({q,order:shuffle([0,1,2,3]),pick:null})),i:0,mode:$("mode").value};
+  show("quiz");renderQ();
+}
+$("startBtn").onclick=()=>{
+  let qs=shuffle(pool());const n=+$("count").value;if(n)qs=qs.slice(0,n);
+  if(qs.length)start(qs);
+};
+
+function renderQ(){
+  const it=S.qs[S.i],q=it.q;
+  const done=S.qs.filter(x=>x.pick!==null);
+  $("qpos").textContent=`${S.i+1} / ${S.qs.length} 問`;
+  $("qscore").textContent=S.mode==="each"?`正解 ${done.filter(x=>x.pick===x.q.answer).length} / ${done.length}`:"";
+  $("qbar").style.width=(S.i/S.qs.length*100)+"%";
+  $("qcat").textContent=q.cat;
+  $("qtext").textContent=q.text;
+  $("choices").innerHTML=it.order.map((ci,k)=>`<button class="choice" data-ci="${ci}"><b>${LETTERS[k]}.</b>${esc(q.choices[ci])}</button>`).join("");
+  $("feedback").innerHTML="";
+  $("nextBtn").disabled=true;
+  $("nextBtn").textContent=S.i===S.qs.length-1?"結果を見る":"次へ";
+  document.querySelectorAll(".choice").forEach(b=>b.onclick=()=>choose(+b.dataset.ci));
+}
+function choose(ci){
+  const it=S.qs[S.i],q=it.q;
+  if(S.mode==="each"&&it.pick!==null)return;
+  it.pick=ci;
+  const btns=[...document.querySelectorAll(".choice")];
+  if(S.mode==="each"){
+    btns.forEach(b=>{const c=+b.dataset.ci;b.disabled=true;if(c===q.answer)b.classList.add("ok");else if(c===ci)b.classList.add("ng")});
+    const ok=ci===q.answer,letter=LETTERS[it.order.indexOf(q.answer)];
+    $("feedback").innerHTML=`<div class="fb ${ok?"ok":"ng"}"><strong>${ok?"正解":"不正解（正解は "+letter+"）"}</strong>${esc(q.exp)}</div>`;
+    const done=S.qs.filter(x=>x.pick!==null);
+    $("qscore").textContent=`正解 ${done.filter(x=>x.pick===x.q.answer).length} / ${done.length}`;
+  }else{
+    btns.forEach(b=>b.style.outline=+b.dataset.ci===ci?"2px solid var(--accent)":"");
+  }
+  $("nextBtn").disabled=false;
+}
+$("nextBtn").onclick=()=>{if(S.i<S.qs.length-1){S.i++;renderQ()}else finish()};
+$("quitBtn").onclick=()=>finish();
+
+// ---------- 結果 ----------
+function finish(){
+  const answered=S.qs.filter(x=>x.pick!==null);
+  if(!answered.length){show("home");renderHome();return}
+  const correct=answered.filter(x=>x.pick===x.q.answer).length;
+  const byCat={};
+  answered.forEach(x=>{const ok=x.pick===x.q.answer;const c=byCat[x.q.cat]||(byCat[x.q.cat]={c:0,t:0});c.t++;if(ok)c.c++;
+    const s=data.stats[x.q.id]||(data.stats[x.q.id]={r:0,w:0});ok?s.r++:s.w++;});
+  data.runs.push({date:Date.now(),total:answered.length,correct,cats:byCat});
+  save(data);
+  S.answered=answered;
+  const p=pct(correct,answered.length);
+  $("rRate").innerHTML=`<span class="${p>=72?"pass":"fail"}">${p}%</span>`;
+  const prev=data.runs.length>1?data.runs[data.runs.length-2]:null;
+  $("rSummary").innerHTML=`${answered.length} 問中 ${correct} 問正解（第 ${data.runs.length} 回）。${p>=72?"合格の目安（72%）を超えています。":"合格の目安は 72% です。"}${prev?`<br>前回：${pct(prev.correct,prev.total)}%（${prev.correct}/${prev.total}）`:""}`;
+  $("rCats").innerHTML=`<table><tr><th>分野</th><th class="num">正解</th><th class="num">正答率</th></tr>${Object.entries(byCat).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${v.c}/${v.t}</td><td class="num">${pct(v.c,v.t)}%</td></tr>`).join("")}</table>`;
+  $("retryWrongBtn").disabled=correct===answered.length;
+  renderReview();
+  show("result");
+}
+function renderReview(){
+  const only=$("onlyWrong").checked;
+  const list=S.answered.filter(x=>!only||x.pick!==x.q.answer);
+  $("review").innerHTML=list.length?list.map(x=>{const q=x.q,ok=x.pick===q.answer;return `<div class="rev"><span class="tag">${esc(q.cat)}</span> <span class="${ok?"pass":"fail"}">${ok?"正解":"不正解"}</span><div class="qtext">${esc(q.text)}</div><div class="ans">あなたの解答：${esc(q.choices[x.pick])}<br>正解：<b>${esc(q.choices[q.answer])}</b></div><div class="fb ${ok?"ok":"ng"}">${esc(q.exp)}</div></div>`}).join(""):`<p class="small">すべて正解です。</p>`;
+}
+$("onlyWrong").onchange=renderReview;
+$("retryWrongBtn").onclick=()=>start(shuffle(S.answered.filter(x=>x.pick!==x.q.answer).map(x=>x.q)));
+$("homeBtn").onclick=()=>{show("home");renderHome()};
+
+renderHome();
+})();
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}</script>
+</body>
+</html>
