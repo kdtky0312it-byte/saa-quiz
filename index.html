@@ -68,10 +68,10 @@ textarea{width:100%;min-height:90px;font:13px/1.4 ui-monospace,Menlo,monospace;p
     <h2>出題の設定</h2>
     <label class="row">問題数
       <select id="count">
+        <option value="exam" selected>65 問・本番形式（分野の割合も本番と同じ）</option>
         <option value="10">10 問</option>
-        <option value="20" selected>20 問</option>
+        <option value="20">20 問</option>
         <option value="30">30 問</option>
-        <option value="65">65 問（本番と同じ数）</option>
         <option value="0">全問</option>
       </select>
     </label>
@@ -84,8 +84,8 @@ textarea{width:100%;min-height:90px;font:13px/1.4 ui-monospace,Menlo,monospace;p
     </label>
     <label class="row">答え合わせ
       <select id="mode">
+        <option value="end" selected>最後にまとめて表示（本番と同じ）</option>
         <option value="each">1 問ごとに正解と解説を表示</option>
-        <option value="end">最後にまとめて表示（模試モード）</option>
       </select>
     </label>
     <div style="margin-top:10px">分野</div>
@@ -93,7 +93,7 @@ textarea{width:100%;min-height:90px;font:13px/1.4 ui-monospace,Menlo,monospace;p
     <div class="btns">
       <button class="primary" id="startBtn">開始する</button>
     </div>
-    <p class="small" id="poolInfo"></p>
+    <p class="small" id="poolInfo" style="white-space:pre-line"></p>
   </div>
 
   <div class="card">
@@ -1041,7 +1041,15 @@ function pool(){
     return true;
   });
 }
-function updatePool(){const n=pool().length;$("poolInfo").textContent=`出題できる問題：${n} 問（全 ${QUESTIONS.length} 問）`;$("startBtn").disabled=n===0}
+function updatePool(){
+  const qs=pool(),n=qs.length;let t=`出題できる問題：${n} 問（全 ${QUESTIONS.length} 問）`;
+  if($("count").value==="exam"&&n){
+    const cats=CATS.filter(c=>qs.some(q=>q.cat===c));
+    t+=`\n本番形式の内訳：`+examTargets(cats).map(({c,n})=>`${c} ${n} 問`).join("／")+`。解いた回数の少ない問題から優先して出題します。`;
+  }
+  $("poolInfo").textContent=t;$("startBtn").disabled=n===0;
+}
+$("count").addEventListener("change",updatePool);
 document.querySelectorAll(".catcb").forEach(e=>e.addEventListener("change",updatePool));
 $("source").addEventListener("change",updatePool);
 
@@ -1071,8 +1079,31 @@ function start(qs){
   S={qs:qs.map(q=>({q,order:shuffle([0,1,2,3]),pick:null})),i:0,mode:$("mode").value};
   show("quiz");renderQ();
 }
+// 本番形式：SAA-C03 の分野の比率（30% / 26% / 24% / 20%）で 65 問
+const EXAM_TOTAL=65;
+const EXAM_SHARE={[SEC]:30,[RES]:26,[PERF]:24,[COST]:20};
+function examTargets(cats){
+  const sum=cats.reduce((a,c)=>a+(EXAM_SHARE[c]||0),0)||1;
+  const raw=cats.map(c=>({c,x:EXAM_TOTAL*(EXAM_SHARE[c]||0)/sum}));
+  raw.forEach(r=>r.n=Math.floor(r.x));
+  let rest=EXAM_TOTAL-raw.reduce((a,r)=>a+r.n,0);
+  [...raw].sort((a,b)=>(b.x-b.n)-(a.x-a.n)).forEach(r=>{if(rest>0){r.n++;rest--}});
+  return raw;
+}
+// 解いた回数が少ない問題を優先し、同じ回数の中ではランダム
+function bySeen(qs){const k=q=>{const s=data.stats[q.id];return s?s.r+s.w:0};return shuffle(qs).sort((a,b)=>k(a)-k(b))}
+function pickExam(qs){
+  const cats=CATS.filter(c=>qs.some(q=>q.cat===c));
+  const chosen=new Set();
+  examTargets(cats).forEach(({c,n})=>bySeen(qs.filter(q=>q.cat===c)).slice(0,n).forEach(q=>chosen.add(q)));
+  // ある分野の問題が足りないときは、ほかの分野から補う
+  for(const q of bySeen(qs)){if(chosen.size>=EXAM_TOTAL)break;chosen.add(q)}
+  return shuffle([...chosen]);
+}
 $("startBtn").onclick=()=>{
-  let qs=shuffle(pool());const n=+$("count").value;if(n)qs=qs.slice(0,n);
+  const v=$("count").value;let qs=pool();
+  if(v==="exam")qs=pickExam(qs);
+  else{qs=shuffle(qs);const n=+v;if(n)qs=qs.slice(0,n)}
   if(qs.length)start(qs);
 };
 
