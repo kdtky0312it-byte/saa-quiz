@@ -49,6 +49,12 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .small{font-size:.85rem;color:var(--muted)}
 textarea{width:100%;min-height:90px;font:13px/1.4 ui-monospace,Menlo,monospace;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);word-break:break-all}
 .msg{margin-top:8px;font-size:.9rem}
+.opts{margin:0 0 10px;padding:0;list-style:none;font-size:.92rem}
+.opts li{padding:6px 10px;border:1px solid var(--line);border-radius:8px;margin:4px 0}
+.opts li.ok{background:var(--okbg);border-color:var(--ok)}
+.opts li.ng{background:var(--ngbg);border-color:var(--ng)}
+.opts li .mk{float:right;font-size:.8rem;font-weight:600;margin-left:8px}
+tr.run{cursor:pointer}tr.run:hover td{background:var(--bg)}
 </style>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -100,6 +106,12 @@ textarea{width:100%;min-height:90px;font:13px/1.4 ui-monospace,Menlo,monospace;p
     <h2>これまでの成績</h2>
     <div class="stats" id="totals"></div>
     <div id="catStats" style="margin-top:14px"></div>
+  </div>
+
+  <div class="card">
+    <h2>間違えた問題の振り返り</h2>
+    <p class="small" id="mistakeInfo"></p>
+    <div class="btns"><button class="primary" id="mistakesBtn">間違えた問題を見る</button></div>
   </div>
 
   <div class="card">
@@ -157,6 +169,36 @@ textarea{width:100%;min-height:90px;font:13px/1.4 ui-monospace,Menlo,monospace;p
     <h2>問題の振り返り</h2>
     <label class="row"><input type="checkbox" id="onlyWrong" checked> 間違えた問題だけ表示</label>
     <div id="review"></div>
+  </div>
+</section>
+
+<!-- あとから振り返り -->
+<section id="past" class="hidden">
+  <div class="card">
+    <h2 id="pTitle"></h2>
+    <p class="small" id="pInfo"></p>
+    <div id="pFilters">
+      <label class="row">分野
+        <select id="pCat"><option value="">すべての分野</option></select>
+      </label>
+      <label class="row">並び順
+        <select id="pSort">
+          <option value="w">間違えた回数の多い順</option>
+          <option value="recent">最近間違えた順</option>
+          <option value="id">問題の順</option>
+        </select>
+      </label>
+      <label class="row"><input type="checkbox" id="pHideFixed"> 最後に解いたとき正解した問題は隠す</label>
+    </div>
+    <div class="hidden" id="pOnlyWrongRow"><label class="row"><input type="checkbox" id="pOnlyWrong" checked> 間違えた問題だけ表示</label></div>
+    <div class="btns">
+      <button class="primary" id="pRetryBtn">この一覧の問題を解き直す</button>
+      <button id="pHomeBtn">ホームに戻る</button>
+    </div>
+  </div>
+  <div class="card">
+    <div id="pList"></div>
+    <div class="btns"><button id="pHomeBtn2">ホームに戻る</button></div>
   </div>
 </section>
 </main>
@@ -1004,7 +1046,7 @@ const $=id=>document.getElementById(id);
 const QUESTIONS=Q.map((q,i)=>({id:i,cat:q[0],text:q[1],choices:q[2],answer:q[3],exp:q[4]}));
 const CATS=[...new Set(QUESTIONS.map(q=>q.cat))];
 
-// runs: 各回の記録（ans に [問題番号, 正解なら1] を持つ）。legacy: ans を持たない古い記録ぶんの問題ごとの成績。
+// runs: 各回の記録（ans に [問題番号, 正解なら1, 選んだ選択肢の番号] を持つ。選択肢の番号は古い記録にはない）。legacy: ans を持たない古い記録ぶんの問題ごとの成績。
 // stats（問題ごとの正解/不正解の回数）は runs と legacy から毎回計算する。
 function recompute(d){
   const st={};
@@ -1025,7 +1067,7 @@ function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor
 function pct(c,t){return t?Math.round(c/t*1000)/10:0}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function fmtDate(t){const d=new Date(t),p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
-function show(id){["home","quiz","result"].forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0)}
+function show(id){["home","quiz","result","past"].forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0)}
 
 // ---------- ホーム ----------
 $("cats").innerHTML=CATS.map((c,i)=>{const n=QUESTIONS.filter(q=>q.cat===c).length;return `<label class="row"><input type="checkbox" class="catcb" value="${i}" checked> ${esc(c)}（${n}）</label>`}).join("");
@@ -1065,7 +1107,11 @@ function renderHome(){
   // 分野別（問題ごとの通算）
   const rows=CATS.map(c=>{let r=0,w=0;QUESTIONS.filter(q=>q.cat===c).forEach(q=>{const s=data.stats[q.id];if(s){r+=s.r;w+=s.w}});return{c,r,w}});
   $("catStats").innerHTML=tq?`<table><tr><th>分野</th><th class="num">解答数</th><th class="num">正答率</th></tr>${rows.map(x=>`<tr><td>${esc(x.c)}</td><td class="num">${x.r+x.w}</td><td class="num">${x.r+x.w?pct(x.r,x.r+x.w)+"%":"—"}</td></tr>`).join("")}</table>`:"";
-  $("history").innerHTML=runs.length?`<table><tr><th>#</th><th>日時</th><th class="num">正解</th><th class="num">正答率</th><th>判定</th></tr>${runs.map((r,i)=>({r,i})).reverse().map(({r,i})=>{const p=pct(r.correct,r.total);return `<tr><td>${i+1}</td><td>${fmtDate(r.date)}</td><td class="num">${r.correct}/${r.total}</td><td class="num">${p}%</td><td class="${p>=72?"pass":"fail"}">${p>=72?"合格圏":"あと少し"}</td></tr>`}).join("")}</table><p class="small">合格の目安は正答率 72%（1000 点中 720 点）。</p>`:`<p class="small">まだ記録はありません。</p>`;
+  $("history").innerHTML=runs.length?`<table><tr><th>#</th><th>日時</th><th class="num">正解</th><th class="num">正答率</th><th>判定</th></tr>${runs.map((r,i)=>({r,i})).reverse().map(({r,i})=>{const p=pct(r.correct,r.total);return `<tr class="run" data-run="${i}"><td>${i+1}</td><td>${fmtDate(r.date)}</td><td class="num">${r.correct}/${r.total}</td><td class="num">${p}%</td><td class="${p>=72?"pass":"fail"}">${p>=72?"合格圏":"あと少し"}</td></tr>`}).join("")}</table><p class="small">合格の目安は正答率 72%（1000 点中 720 点）。行を押すと、その回の問題を振り返れます。</p>`:`<p class="small">まだ記録はありません。</p>`;
+  document.querySelectorAll("tr.run").forEach(tr=>tr.onclick=()=>openRun(+tr.dataset.run));
+  const nw=QUESTIONS.filter(q=>(data.stats[q.id]||{}).w>0).length;
+  $("mistakeInfo").textContent=nw?`これまでに間違えた問題が ${nw} 問あります。問題文・正解・解説を、解かずに一覧で読み返せます。`:"まだ間違えた問題はありません。";
+  $("mistakesBtn").disabled=!nw;
 }
 let resetArmed=false;
 $("resetBtn").onclick=()=>{
@@ -1148,7 +1194,7 @@ function finish(){
   const byCat={};
   answered.forEach(x=>{const ok=x.pick===x.q.answer;const c=byCat[x.q.cat]||(byCat[x.q.cat]={c:0,t:0});c.t++;if(ok)c.c++;
   });
-  data.runs.push({date:Date.now(),total:answered.length,correct,cats:byCat,ans:answered.map(x=>[x.q.id,x.pick===x.q.answer?1:0])});
+  data.runs.push({date:Date.now(),total:answered.length,correct,cats:byCat,ans:answered.map(x=>[x.q.id,x.pick===x.q.answer?1:0,x.pick])});
   recompute(data);save(data);
   S.answered=answered;
   const p=pct(correct,answered.length);
@@ -1169,16 +1215,89 @@ $("onlyWrong").onchange=renderReview;
 $("retryWrongBtn").onclick=()=>start(shuffle(S.answered.filter(x=>x.pick!==x.q.answer).map(x=>x.q)));
 $("homeBtn").onclick=()=>{show("home");renderHome()};
 
+// ---------- あとから振り返り ----------
+CATS.forEach(c=>$("pCat").insertAdjacentHTML("beforeend",`<option>${esc(c)}</option>`));
+let P=null; // {mode:"mistakes"} または {mode:"run",i}
+// 問題ごとに、記録に残っている解答を古い順に集める
+function ansHistory(){
+  const h={};
+  data.runs.forEach(r=>(r.ans||[]).forEach(a=>(h[a[0]]||(h[a[0]]=[])).push({date:r.date,ok:!!a[1],pick:a[2]})));
+  return h;
+}
+function revCard(q,info,pick,ok){
+  const opts=q.choices.map((c,i)=>{const isA=i===q.answer,isP=pick===i;
+    return `<li class="${isA?"ok":isP?"ng":""}">${isA?`<span class="mk pass">正解</span>`:""}${isP&&!isA?`<span class="mk fail">あなたの解答</span>`:""}${isA&&isP?`<span class="mk pass">あなたの解答</span>`:""}${esc(c)}</li>`}).join("");
+  return `<div class="rev"><span class="tag">${esc(q.cat)}</span> ${info}<div class="qtext">${esc(q.text)}</div><ul class="opts">${opts}</ul><div class="fb ${ok?"ok":"ng"}">${esc(q.exp)}</div></div>`;
+}
+function pastItems(){
+  if(P.mode==="run"){
+    const r=data.runs[P.i],only=$("pOnlyWrong").checked;
+    return (r.ans||[]).filter(a=>QUESTIONS[a[0]]&&(!only||!a[1])).map(a=>({q:QUESTIONS[a[0]],ok:!!a[1],pick:a[2],
+      info:`<span class="${a[1]?"pass":"fail"}">${a[1]?"正解":"不正解"}</span>`}));
+  }
+  const h=ansHistory(),cat=$("pCat").value,hide=$("pHideFixed").checked;
+  let items=QUESTIONS.filter(q=>{const s=data.stats[q.id];return s&&s.w>0&&(!cat||q.cat===cat)}).map(q=>{
+    const s=data.stats[q.id],hs=h[q.id]||[],last=hs[hs.length-1],lastWrong=[...hs].reverse().find(x=>!x.ok);
+    return {q,s,last,lastWrong,ok:false,pick:lastWrong?lastWrong.pick:undefined};
+  });
+  if(hide)items=items.filter(x=>!(x.last&&x.last.ok));
+  const sort=$("pSort").value;
+  const lw=x=>x.lastWrong?x.lastWrong.date:0;
+  if(sort==="w")items.sort((a,b)=>b.s.w-a.s.w||lw(b)-lw(a)||a.q.id-b.q.id);
+  else if(sort==="recent")items.sort((a,b)=>lw(b)-lw(a)||b.s.w-a.s.w||a.q.id-b.q.id);
+  items.forEach(x=>{
+    const tot=x.s.r+x.s.w;
+    x.info=`<span class="fail">間違えた回数 ${x.s.w}</span> <span class="small">／ 解いた回数 ${tot}${x.lastWrong?`・最後に間違えた日 ${fmtDate(x.lastWrong.date).slice(0,10)}`:""}${x.last?`・直近は${x.last.ok?"正解":"不正解"}`:""}</span>`;
+  });
+  return items;
+}
+function renderPast(){
+  const items=pastItems();
+  if(P.mode==="run"){
+    const r=data.runs[P.i];
+    $("pTitle").textContent=`第 ${P.i+1} 回（${fmtDate(r.date)}）の振り返り`;
+    $("pInfo").textContent=r.ans?`${r.total} 問中 ${r.correct} 問正解（${pct(r.correct,r.total)}%）。`:"この回は問題ごとの記録がない古い形式のため、振り返れません。";
+  }else{
+    $("pTitle").textContent="間違えた問題の振り返り";
+    $("pInfo").textContent=`${items.length} 問を表示しています。「あなたの解答」は、選んだ選択肢を記録するようになってから解いた分だけ表示されます。`;
+  }
+  $("pFilters").classList.toggle("hidden",P.mode==="run");
+  $("pOnlyWrongRow").classList.toggle("hidden",P.mode!=="run");
+  $("pRetryBtn").disabled=!items.some(x=>!x.ok);
+  $("pList").innerHTML=items.length?items.map(x=>revCard(x.q,x.info,x.pick,x.ok)).join(""):`<p class="small">${P.mode==="run"&&data.runs[P.i].ans?"この回はすべて正解です。":"表示する問題はありません。"}</p>`;
+  P.items=items;
+}
+function openPast(p){P=p;renderPast();show("past")}
+function openRun(i){openPast({mode:"run",i})}
+$("mistakesBtn").onclick=()=>openPast({mode:"mistakes"});
+["pCat","pSort","pHideFixed","pOnlyWrong"].forEach(id=>$(id).addEventListener("change",()=>{renderPast()}));
+$("pRetryBtn").onclick=()=>{const qs=P.items.filter(x=>!x.ok).map(x=>x.q);if(qs.length)start(shuffle(qs))};
+$("pHomeBtn").onclick=$("pHomeBtn2").onclick=()=>{show("home");renderHome()};
+
 // ---------- 成績の引き継ぎ ----------
 function toCode(d){const json=JSON.stringify({v:1,runs:d.runs,legacy:d.legacy});const bytes=new TextEncoder().encode(json);let bin="";bytes.forEach(b=>bin+=String.fromCharCode(b));return "SAA1:"+btoa(bin)}
+// メモアプリやメールを通すと、全角になる・「+」が空白になる・改行が入る・前後に文字が付く などで形が崩れることがあるので、
+// できるだけ元に戻してから読む
+function decodeCode(body){
+  const bin=atob(body);const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+  return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+}
 function fromCode(code){
-  code=code.replace(/\s+/g,"");
-  if(!code.startsWith("SAA1:"))throw new Error("format");
-  const bin=atob(code.slice(5));const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
-  const d=JSON.parse(new TextDecoder().decode(bytes));
+  code=String(code).normalize("NFKC");
+  const m=code.match(/SAA1\s*:([\s\S]*)/i);
+  if(!m)throw new Error("prefix");
+  const raw=m[1].replace(/-/g,"+").replace(/_/g,"/");
+  const tries=[raw.replace(/\s+/g,""),raw.trim().replace(/[ \u3000]/g,"+").replace(/\s+/g,"")];
+  let d=null;
+  for(const t of tries){
+    let b=t.replace(/[^A-Za-z0-9+/=]/g,"").replace(/=+$/,"");
+    while(b.length%4)b+="=";
+    try{d=decodeCode(b);break}catch(e){}
+  }
+  if(!d)throw new Error("broken");
   if(!d||!Array.isArray(d.runs))throw new Error("format");
   d.runs=d.runs.filter(r=>r&&typeof r.date==="number"&&typeof r.total==="number"&&typeof r.correct==="number")
-    .map(r=>({date:r.date,total:r.total,correct:r.correct,cats:r.cats&&typeof r.cats==="object"?r.cats:{},ans:Array.isArray(r.ans)?r.ans.filter(a=>Array.isArray(a)&&Number.isInteger(a[0])&&a[0]>=0&&a[0]<QUESTIONS.length).map(a=>[a[0],a[1]?1:0]):undefined}));
+    .map(r=>({date:r.date,total:r.total,correct:r.correct,cats:r.cats&&typeof r.cats==="object"?r.cats:{},ans:Array.isArray(r.ans)?r.ans.filter(a=>Array.isArray(a)&&Number.isInteger(a[0])&&a[0]>=0&&a[0]<QUESTIONS.length).map(a=>Number.isInteger(a[2])&&a[2]>=0&&a[2]<4?[a[0],a[1]?1:0,a[2]]:[a[0],a[1]?1:0]):undefined}));
   const lg={};for(const [id,v] of Object.entries(d.legacy||{})){if(QUESTIONS[+id]&&v)lg[id]={r:+v.r||0,w:+v.w||0}}
   d.legacy=lg;return d;
 }
@@ -1190,7 +1309,7 @@ function merge(a,b){
 }
 $("exportBtn").onclick=()=>{
   const box=$("exportBox");box.value=toCode(data);box.classList.remove("hidden");$("copyBtn").classList.remove("hidden");
-  $("exportMsg").textContent=`${data.runs.length} 回分の成績のコードを作りました。コピーして、移す先の「読み込む」に貼り付けてください。`;
+  $("exportMsg").textContent=`${data.runs.length} 回分の成績のコードを作りました（${box.value.length} 文字）。コピーして、移す先の「読み込む」に貼り付けてください。`;
 };
 $("copyBtn").onclick=async()=>{
   const box=$("exportBox");
@@ -1200,7 +1319,12 @@ $("copyBtn").onclick=async()=>{
 $("importBtn").onclick=()=>{
   const msg=$("importMsg");
   let inc;
-  try{inc=fromCode($("importBox").value)}catch(e){msg.textContent="コードを読み取れませんでした。「SAA1:」から最後まで、全部を貼り付けてください。";msg.className="msg fail";return}
+  const val=$("importBox").value;
+  try{inc=fromCode(val)}catch(e){
+    const len=val.replace(/\s+/g,"").length;
+    msg.textContent=e.message==="prefix"?"コードが見つかりませんでした。「SAA1:」から始まるコードを貼り付けてください。"
+      :`コードを読み取れませんでした（貼り付けたのは ${len} 文字）。途中で切れている可能性があります。書き出したときの文字数と同じか確かめて、「SAA1:」から最後まで全部を貼り付けてください。`;
+    msg.className="msg fail";return}
   const before=data.runs.length;
   data=merge(data,inc);save(data);renderHome();
   msg.textContent=`読み込みました。実施履歴が ${before} 回 → ${data.runs.length} 回になりました。`;msg.className="msg pass";
