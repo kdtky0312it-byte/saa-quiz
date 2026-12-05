@@ -106,6 +106,7 @@ tr.run{cursor:pointer}tr.run:hover td{background:var(--bg)}
     <h2>これまでの成績</h2>
     <div class="stats" id="totals"></div>
     <div id="catStats" style="margin-top:14px"></div>
+    <p class="small hidden" id="cloudMsg"></p>
   </div>
 
   <div class="card">
@@ -1060,7 +1061,8 @@ function normalize(d){
   return recompute(d);
 }
 function load(){try{return normalize(JSON.parse(localStorage.getItem(KEY)))}catch(e){return normalize(null)}}
-function save(d){try{localStorage.setItem(KEY,JSON.stringify({runs:d.runs,legacy:d.legacy}))}catch(e){}}
+function saveLocal(d){try{localStorage.setItem(KEY,JSON.stringify({runs:d.runs,legacy:d.legacy}))}catch(e){}}
+function save(d){saveLocal(d);cloudPush()}
 let data=load();
 
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -1274,6 +1276,49 @@ $("mistakesBtn").onclick=()=>openPast({mode:"mistakes"});
 $("pRetryBtn").onclick=()=>{const qs=P.items.filter(x=>!x.ok).map(x=>x.q);if(qs.length)start(shuffle(qs))};
 $("pHomeBtn").onclick=$("pHomeBtn2").onclick=()=>{show("home");renderHome()};
 
+// ---------- claude.ai での保存 ----------
+// claude.ai のページでは、成績をブラウザに加えて claude.ai のアカウント側（この人だけが読める場所）にも保存する。
+// アプリの再起動や端末の違いで消えないようにするため。ほかの場所（ファイルで開いたとき・ホーム画面のアプリ）では何もしない。
+let cloud=null,cloudBusy=false,cloudDirty=false;
+function setCloudMsg(t,bad){const m=$("cloudMsg");m.textContent=t;m.className="small"+(bad?" fail":"")}
+function snapshotJson(){return JSON.stringify({v:1,runs:data.runs,legacy:data.legacy})}
+function cloudPush(){
+  if(!cloud)return;
+  cloudDirty=true;if(cloudBusy)return;
+  cloudBusy=true;
+  (async()=>{
+    while(cloudDirty){
+      cloudDirty=false;
+      const json=snapshotJson();
+      if(json===cloud.last)continue;
+      try{await cloud.ref.set({json,updatedAt:Date.now()});cloud.last=json;setCloudMsg("成績は claude.ai のアカウントにも保存されています（同じアカウントなら、ほかの端末の claude.ai でも同じ成績になります）。")}
+      catch(e){setCloudMsg("claude.ai のアカウントへの保存に失敗しました。成績はこのブラウザには保存されています。",true);break}
+    }
+    cloudBusy=false;
+  })();
+}
+async function cloudInit(){
+  if(!(window.claude&&typeof window.claude.use==="function"))return;
+  try{
+    const [db,user]=await Promise.all([window.claude.use("db"),window.claude.use("user")]);
+    if(!db||!user)return;
+    const id=await user.id();if(!id)return;
+    const ref=db.doc("data/users/"+id+"/saaQuiz");
+    const snap=await Promise.race([ref.get(),new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),10000))]);
+    cloud={ref,last:null};
+    if(snap.exists){
+      const j=snap.data().json;
+      if(typeof j==="string"){cloud.last=j;try{data=merge(data,clean(JSON.parse(j)))}catch(e){}}
+    }
+    saveLocal(data);
+    if(!$("home").classList.contains("hidden"))renderHome();
+    setCloudMsg("成績は claude.ai のアカウントにも保存されています（同じアカウントなら、ほかの端末の claude.ai でも同じ成績になります）。");
+    cloudPush();
+  }catch(e){
+    if(cloud===null)setCloudMsg("claude.ai のアカウントの成績を読み込めませんでした。成績はこのブラウザには保存されています。",true);
+  }
+}
+
 // ---------- 成績の引き継ぎ ----------
 function toCode(d){const json=JSON.stringify({v:1,runs:d.runs,legacy:d.legacy});const bytes=new TextEncoder().encode(json);let bin="";bytes.forEach(b=>bin+=String.fromCharCode(b));return "SAA1:"+btoa(bin)}
 // メモアプリやメールを通すと、全角になる・「+」が空白になる・改行が入る・前後に文字が付く などで形が崩れることがあるので、
@@ -1295,6 +1340,10 @@ function fromCode(code){
     try{d=decodeCode(b);break}catch(e){}
   }
   if(!d)throw new Error("broken");
+  return clean(d);
+}
+// 読み込んだ成績の形を確かめ、使えない記録を落とす
+function clean(d){
   if(!d||!Array.isArray(d.runs))throw new Error("format");
   d.runs=d.runs.filter(r=>r&&typeof r.date==="number"&&typeof r.total==="number"&&typeof r.correct==="number")
     .map(r=>({date:r.date,total:r.total,correct:r.correct,cats:r.cats&&typeof r.cats==="object"?r.cats:{},ans:Array.isArray(r.ans)?r.ans.filter(a=>Array.isArray(a)&&Number.isInteger(a[0])&&a[0]>=0&&a[0]<QUESTIONS.length).map(a=>Number.isInteger(a[2])&&a[2]>=0&&a[2]<4?[a[0],a[1]?1:0,a[2]]:[a[0],a[1]?1:0]):undefined}));
@@ -1332,6 +1381,7 @@ $("importBtn").onclick=()=>{
 };
 
 renderHome();
+cloudInit();
 })();
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}</script>
