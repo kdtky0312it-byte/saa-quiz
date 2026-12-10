@@ -55,6 +55,17 @@ textarea{width:100%;min-height:90px;font:13px/1.4 ui-monospace,Menlo,monospace;p
 .opts li.ng{background:var(--ngbg);border-color:var(--ng)}
 .opts li .mk{float:right;font-size:.8rem;font-weight:600;margin-left:8px}
 tr.run{cursor:pointer}tr.run:hover td{background:var(--bg)}
+details.theme{border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:0 12px}
+details.theme>summary{cursor:pointer;padding:10px 0;font-weight:600;list-style-position:inside}
+details.theme[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
+.notes{font-size:.92rem}
+.notes ul{margin:4px 0 10px;padding-left:1.2em}
+.notes li{margin:2px 0}
+.notes h4{margin:10px 0 2px;font-size:.92rem}
+.meter{display:inline-block;width:70px;height:6px;background:var(--line);border-radius:3px;vertical-align:middle;margin-left:6px;overflow:hidden}
+.meter>i{display:block;height:100%;background:var(--accent)}
+.mini{border-top:1px solid var(--line);padding:8px 0;font-size:.9rem}
+.mini .qtext{font-size:.92rem;margin-bottom:4px}
 </style>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -107,6 +118,12 @@ tr.run{cursor:pointer}tr.run:hover td{background:var(--bg)}
     <div class="stats" id="totals"></div>
     <div id="catStats" style="margin-top:14px"></div>
     <p class="small hidden" id="cloudMsg"></p>
+  </div>
+
+  <div class="card">
+    <h2>弱点の分析</h2>
+    <p class="small" id="anaInfo"></p>
+    <div class="btns"><button class="primary" id="analysisBtn">弱点の分析を見る</button></div>
   </div>
 
   <div class="card">
@@ -182,6 +199,9 @@ tr.run{cursor:pointer}tr.run:hover td{background:var(--bg)}
       <label class="row">分野
         <select id="pCat"><option value="">すべての分野</option></select>
       </label>
+      <label class="row">テーマ
+        <select id="pTheme"><option value="">すべてのテーマ</option></select>
+      </label>
       <label class="row">並び順
         <select id="pSort">
           <option value="w">間違えた回数の多い順</option>
@@ -200,6 +220,34 @@ tr.run{cursor:pointer}tr.run:hover td{background:var(--bg)}
   <div class="card">
     <div id="pList"></div>
     <div class="btns"><button id="pHomeBtn2">ホームに戻る</button></div>
+  </div>
+</section>
+<!-- 弱点の分析 -->
+<section id="analysis" class="hidden">
+  <div class="card">
+    <h2>弱点の分析</h2>
+    <p id="aLead"></p>
+    <div class="btns"><button id="aHomeBtn">ホームに戻る</button></div>
+  </div>
+  <div class="card">
+    <h2>分野別の正答率</h2>
+    <div id="aCats"></div>
+  </div>
+  <div class="card">
+    <h2>テーマ別の正答率</h2>
+    <p class="small">問題をテーマに分けて集計しています。「間違えたまま」は、最後に解いたときも不正解だった問題の数です。</p>
+    <div id="aThemes"></div>
+  </div>
+  <div class="card hidden" id="aPicksCard">
+    <h2>よく選んでしまう答え</h2>
+    <p class="small">間違えたときに 2 回以上選んだ答えです。正解はそれぞれの問題で違うので、どんな問題文のときに正解になるかを見分けられるようにしましょう。</p>
+    <div id="aPicks"></div>
+  </div>
+  <div class="card">
+    <h2>テーマ別の覚えるポイント</h2>
+    <p class="small">正答率の低いテーマから並べています。押すと、覚えるポイントと、そのテーマで間違えたままの問題が開きます。</p>
+    <div id="aNotes"></div>
+    <div class="btns"><button id="aHomeBtn2">ホームに戻る</button></div>
   </div>
 </section>
 </main>
@@ -1047,6 +1095,49 @@ const $=id=>document.getElementById(id);
 const QUESTIONS=Q.map((q,i)=>({id:i,cat:q[0],text:q[1],choices:q[2],answer:q[3],exp:q[4]}));
 const CATS=[...new Set(QUESTIONS.map(q=>q.cat))];
 
+// ---------- テーマ ----------
+// 分野（試験ガイドの 4 分野）とは別に、何の知識を問う問題かでテーマに分ける。弱点の分析で使う。
+// 正解の選択肢 → 問題文と解説 の順にキーワードを探し、先に当たったテーマにする。当て方がずれる問題は THEME_FIX で直す。
+const THEMES=[
+ {k:"mig",name:"オンプレミスとの移行・ファイル共有",re:/Storage Gateway|File Gateway|Volume Gateway|Tape Gateway|DataSync|Transfer Family|\bDMS\b|\bSCT\b|Database Migration|Snowball|Snowcone|Snowmobile|Elastic Disaster Recovery|\bDRS\b|Application Migration|\bMGN\b|FSx|\bEFS\b/,
+  notes:`<h4>Storage Gateway はオンプレミス側のプロトコルで決まる</h4><ul><li>NFS / SMB のファイル共有、中身は S3 → <b>S3 File Gateway</b></li><li>iSCSI のブロックストレージ → <b>Volume Gateway</b>（キャッシュ型はよく使うデータだけ手元、保管型は全部手元）</li><li>バックアップソフトの仮想テープ → <b>Tape Gateway</b>（S3 / Glacier に保存）</li></ul>
+<h4>「移す」はモノで決まる</h4><ul><li>ファイルをオンラインで高速に転送・定期同期 → <b>DataSync</b>（コピーの道具。ファイル共有や DB 移行の答えにはならない）</li><li>データベース → <b>DMS</b>（Oracle → Aurora のような異種 DB は <b>SCT</b> でスキーマ変換も）。CDC で動かしたまま移せる</li><li>サーバーを丸ごとブロックレベルで複製し、災害時に数分で起動 → <b>Elastic Disaster Recovery</b>（移行が目的なら MGN）</li><li>回線では遅すぎる大量データ → <b>Snowball</b></li><li>取引先から SFTP / FTPS / FTP / AS2 で受けて S3 に保存 → <b>Transfer Family</b></li></ul>
+<h4>共有ファイルストレージ</h4><ul><li>Linux・NFS → <b>EFS</b></li><li>Windows・SMB・Active Directory → <b>FSx for Windows File Server</b></li><li>HPC・S3 と連携 → <b>FSx for Lustre</b></li><li>NetApp ONTAP の機能をそのまま → <b>FSx for NetApp ONTAP</b>（ZFS なら FSx for OpenZFS）</li></ul>`},
+ {k:"sec",name:"セキュリティ",re:/IAM|KMS|暗号|SSE-|Macie|GuardDuty|Inspector|Shield|WAF|Cognito|Identity Center|Secrets Manager|Parameter Store|AWS Config|Config ルール|CloudTrail|Security Hub|Firewall Manager|Artifact|セキュリティグループ|ネットワーク ACL|SCP|Organizations|ACM|証明書|署名付き|アクセスポイント|バケットポリシー|Detective|Audit Manager|CloudHSM|Network Firewall|MFA|ロール/,
+  notes:`<h4>セキュリティグループとネットワーク ACL</h4><table><tr><th></th><th>セキュリティグループ</th><th>ネットワーク ACL</th></tr><tr><td>単位</td><td>インスタンス（ENI）</td><td>サブネット</td></tr><tr><td>状態</td><td><b>ステートフル</b>（戻りは自動で許可）</td><td><b>ステートレス</b>（戻りも書く）</td></tr><tr><td>ルール</td><td><b>許可だけ</b></td><td>許可と<b>拒否</b>（番号の小さい順）</td></tr></table>
+<ul><li>特定の IP だけ拒否 → ネットワーク ACL（セキュリティグループには拒否が書けない）</li></ul>
+<h4>IAM と KMS</h4><ul><li>評価の順：<b>明示的な拒否が常に勝つ</b> → 明示的な許可 → どちらもなければ拒否。SCP は上限で、許可は別に必要</li><li>KMS のカスタマーマネージドキー：キーポリシーで制御、自動ローテーション可。<b>キーマテリアルは取り出せない</b></li><li>S3 の暗号化で「鍵の使用を CloudTrail で監査」→ <b>SSE-KMS</b></li></ul>
+<h4>サービス名</h4><ul><li>S3 の個人情報（PII）を検出 → <b>Macie</b>／脅威の検知 → GuardDuty／脆弱性 → Inspector</li><li>DDoS → Shield／Web 攻撃（SQL インジェクションなど）→ WAF</li><li>複数アカウントに WAF・セキュリティグループ・Shield を一元適用 → <b>Firewall Manager</b>（Security Hub は検出結果の集約）</li><li>API の記録 → CloudTrail／<b>設定の変更履歴と規則への準拠</b> → <b>AWS Config</b></li><li>AWS の SOC・PCI DSS レポートを入手 → <b>AWS Artifact</b></li><li>社員が既存の AD で複数アカウントに SSO → <b>IAM Identity Center</b>（アプリ利用者のサインインは Cognito）</li><li>チームごとに S3 の入口とポリシーを分ける → <b>S3 アクセスポイント</b></li></ul>`},
+ {k:"db",name:"データベース・分析",re:/DynamoDB|DAX|Aurora|RDS|ElastiCache|Redshift|Athena|Glue|EMR|Lake Formation|DocumentDB|Neptune|Timestream|Keyspaces|QLDB|OpenSearch|QuickSight|Kinesis|AppSync|MemoryDB|データベース|リードレプリカ/,
+  notes:`<h4>DynamoDB</h4><ul><li>読み取りをマイクロ秒に、コード変更は少なく → <b>DAX</b></li><li>パーティションキー以外で検索、あとから追加できる → <b>GSI</b>（LSI は作成時だけ、パーティションキーは同じ）</li><li>ホットパーティション → <b>カーディナリティの高いキー</b>、書き込みシャーディング</li><li>Scan が遅い → <b>キー設計と Query</b>（必要なら GSI）</li><li>TTL は「期限切れの項目を自動で消す」だけ。性能の対策ではない</li></ul>
+<h4>Aurora・RDS</h4><ul><li>読み取りをレプリカに自動分散 → <b>リーダーエンドポイント</b>（書き込みはクラスターエンドポイント）。レプリカは最大 15</li><li>Lambda から大量接続 → RDS Proxy</li></ul>
+<h4>用途別のデータベース</h4><ul><li>MongoDB 互換 → <b>DocumentDB</b>／グラフ → Neptune／時系列 → <b>Timestream</b>／Cassandra 互換 → Keyspaces</li></ul>
+<h4>分析</h4><ul><li>S3 を SQL で → Athena／DWH → Redshift／<b>S3 をロードせずに Redshift から結合</b> → <b>Redshift Spectrum</b></li><li>データレイクのテーブル・列・行単位の権限 → <b>Lake Formation</b>／カタログと ETL → Glue</li><li>GraphQL・リアルタイム購読 → <b>AppSync</b></li></ul>`},
+ {k:"dec",name:"疎結合・スケーリング・DR",re:/SQS|SNS|EventBridge|Step Functions|Auto Scaling|ライフサイクルフック|パイロットライト|ウォームスタンバイ|マルチサイト|バックアップと復元|AWS Backup|Load Balancer|ALB|NLB|ELB|登録解除|ヘルスチェック|マルチ AZ|API Gateway|疎結合|キュー/,
+  notes:`<h4>SQS</h4><ul><li>疎結合・処理側が止まっても依頼を失わない → <b>SQS</b>（ElastiCache はキャッシュで、依頼を貯める場所ではない）</li><li>処理中に再配信される → <b>可視性タイムアウト</b>を処理時間より長く</li><li>空振りの受信が多い → <b>ロングポーリング</b>（最大 20 秒）</li><li>順序・重複排除 → FIFO／失敗し続けるメッセージ → DLQ</li><li>Lambda と SQS → <b>Lambda 側がキューをポーリング</b>してバッチで呼ぶ</li><li>キューの量で EC2 を増減 → <b>1 台あたりのバックログ</b>でターゲット追跡</li></ul>
+<h4>Auto Scaling・ロードバランサー</h4><ul><li>処理中のリクエストを待ってから外す → <b>登録解除の遅延</b></li><li>スケールインの前にログを退避 → <b>ライフサイクルフック</b>（ユーザーデータは起動時だけ）</li><li>ECS on EC2 でタスク数に合わせて EC2 も増減 → <b>ECS キャパシティプロバイダー</b></li></ul>
+<h4>DR 戦略（コスト安・復旧遅 → コスト高・復旧速）</h4><table><tr><th>戦略</th><th>DR 側で常に動いているもの</th></tr><tr><td>バックアップと復元</td><td>なし（バックアップだけ）</td></tr><tr><td><b>パイロットライト</b></td><td><b>データ（DB の複製）だけ</b>。サーバーは停止か AMI のみ</td></tr><tr><td>ウォームスタンバイ</td><td><b>縮小版の環境全体</b></td></tr><tr><td>マルチサイト</td><td>本番と同じ規模で両方</td></tr></table>`},
+ {k:"net",name:"ネットワーク・エッジ・ハイブリッド",re:/VPC|CloudFront|Global Accelerator|Route 53|Local Zones|Wavelength|Outposts|Transit Gateway|PrivateLink|NAT|Direct Connect|VPN|エンドポイント|サブネット|エッジ/,
+  notes:`<ul><li>置き場所：自社のデータセンターの中 → <b>Outposts</b>／大都市の近く → <b>Local Zones</b>／5G 網の中 → Wavelength</li><li>固定のエニーキャスト IP、数秒でリージョン切り替え、TCP/UDP → <b>Global Accelerator</b>（キャッシュ配信は CloudFront、S3 へのアップロード高速化は S3 Transfer Acceleration）</li><li>エッジで軽い処理（ヘッダー書き換え・リダイレクト）→ <b>CloudFront Functions</b>／重い処理・外部への通信 → Lambda@Edge</li><li>サードパーティのファイアウォール製品を経路に挿入 → <b>Gateway Load Balancer</b></li><li>S3・DynamoDB へ追加料金なしでプライベート接続 → <b>ゲートウェイ型</b> VPC エンドポイント（ほかのサービスはインターフェイス型で有料）</li><li>多数の VPC とオンプレミスを相互接続 → Transit Gateway（VPC ピアリングは推移的ルーティング不可）</li></ul>`},
+ {k:"cmp",name:"EC2・EBS・コンテナ・Lambda",re:/EC2|EBS|インスタンス|Lambda|Fargate|ECS|EKS|Graviton|プレイスメント|EFA|Elastic Beanstalk|Batch|コンテナ|AMI|io2|gp3/,
+  notes:`<h4>EBS</h4><ul><li>数万〜数十万 IOPS の DB → <b>io2 Block Express / io1</b>／汎用 → gp3／大量の順次読み書き → st1（HDD は起動ボリュームに使えない）</li><li>止めずにサイズ・タイプ・IOPS を変更 → <b>Elastic Volumes</b>（縮小は不可）</li><li>スナップショットから作った直後も遅くしない → <b>高速スナップショット復元（FSR）</b></li></ul>
+<h4>EC2</h4><ul><li>プレイスメントグループ：クラスター（低レイテンシー）／<b>スプレッド</b>（別ラック、1 AZ に 7 台まで）／パーティション（Hadoop など）</li><li>GPU → <b>P / G 系</b>／計算 → C／メモリ → R・X／ストレージ → I・D／バースト → T</li><li>HPC（MPI）の OS をバイパスする通信 → <b>EFA</b>（ふつうの高速化は ENA）</li><li>Graviton は同等の x86 より価格性能比が最大 40% ほどよい</li><li>ハード障害でも同じ ID・IP のまま復旧 → <b>EC2 の自動復旧</b></li></ul>
+<h4>Lambda</h4><ul><li>最大 15 分／初回の遅さ対策 → プロビジョニングされた同時実行／CPU はメモリに比例</li></ul>`},
+ {k:"s3c",name:"S3・コスト管理",re:/S3|Glacier|Savings Plans|リザーブド|スポット|Cost Explorer|Budgets|Compute Optimizer|Trusted Advisor|コスト|料金/,
+  notes:`<h4>S3 のストレージクラスはアクセスの頻度で選ぶ</h4><table><tr><th>クラス</th><th>取り出し</th><th>アクセスの目安</th><th>最低保存期間</th></tr><tr><td>Standard-IA</td><td>ミリ秒</td><td>月 1 回程度</td><td>30 日</td></tr><tr><td>One Zone-IA</td><td>ミリ秒</td><td>再作成できるデータ（1 AZ）</td><td>30 日</td></tr><tr><td>Glacier Instant Retrieval</td><td>ミリ秒</td><td>四半期に 1 回</td><td>90 日</td></tr><tr><td>Glacier Flexible Retrieval</td><td>分〜時間</td><td>年 1〜2 回</td><td>90 日</td></tr><tr><td>Glacier Deep Archive</td><td>12〜48 時間</td><td>ほぼ出さない</td><td>180 日</td></tr></table>
+<ul><li>アクセスの傾向がわからない → Intelligent-Tiering</li></ul>
+<h4>コスト管理</h4><ul><li>予算超過を通知 → Budgets／推移の分析 → Cost Explorer／サイズの見直し → Compute Optimizer／未使用のリソース → Trusted Advisor</li><li>ずっと動かす → Savings Plans・リザーブドインスタンス／中断してよい → スポット</li></ul>`},
+ {k:"etc",name:"その他",re:/$^/,notes:""},
+];
+const THEME_FIX={94:"db",182:"db",191:"dec",60:"dec",108:"net",44:"net",199:"net",200:"net",237:"cmp"};
+const THEME_BY_KEY=Object.fromEntries(THEMES.map(t=>[t.k,t]));
+function themeOf(q){
+  if(THEME_FIX[q.id])return THEME_FIX[q.id];
+  for(const s of [q.choices[q.answer],q.text+" "+q.exp])for(const t of THEMES)if(t.re.test(s))return t.k;
+  return "etc";
+}
+QUESTIONS.forEach(q=>q.theme=themeOf(q));
+
 // runs: 各回の記録（ans に [問題番号, 正解なら1, 選んだ選択肢の番号] を持つ。選択肢の番号は古い記録にはない）。legacy: ans を持たない古い記録ぶんの問題ごとの成績。
 // stats（問題ごとの正解/不正解の回数）は runs と legacy から毎回計算する。
 function recompute(d){
@@ -1069,7 +1160,7 @@ function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor
 function pct(c,t){return t?Math.round(c/t*1000)/10:0}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function fmtDate(t){const d=new Date(t),p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
-function show(id){["home","quiz","result","past"].forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0)}
+function show(id){["home","quiz","result","past","analysis"].forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0)}
 
 // ---------- ホーム ----------
 $("cats").innerHTML=CATS.map((c,i)=>{const n=QUESTIONS.filter(q=>q.cat===c).length;return `<label class="row"><input type="checkbox" class="catcb" value="${i}" checked> ${esc(c)}（${n}）</label>`}).join("");
@@ -1114,6 +1205,8 @@ function renderHome(){
   const nw=QUESTIONS.filter(q=>(data.stats[q.id]||{}).w>0).length;
   $("mistakeInfo").textContent=nw?`これまでに間違えた問題が ${nw} 問あります。問題文・正解・解説を、解かずに一覧で読み返せます。`:"まだ間違えた問題はありません。";
   $("mistakesBtn").disabled=!nw;
+  $("anaInfo").textContent=tq?"分野別・テーマ別の正答率、よく選んでしまう答え、苦手なテーマの覚えるポイントを、これまでの成績から自動でまとめます。":"問題を解くと、成績から苦手な分野・テーマを自動でまとめます。";
+  $("analysisBtn").disabled=!tq;
 }
 let resetArmed=false;
 $("resetBtn").onclick=()=>{
@@ -1219,6 +1312,7 @@ $("homeBtn").onclick=()=>{show("home");renderHome()};
 
 // ---------- あとから振り返り ----------
 CATS.forEach(c=>$("pCat").insertAdjacentHTML("beforeend",`<option>${esc(c)}</option>`));
+THEMES.forEach(t=>{if(QUESTIONS.some(q=>q.theme===t.k))$("pTheme").insertAdjacentHTML("beforeend",`<option value="${t.k}">${esc(t.name)}</option>`)});
 let P=null; // {mode:"mistakes"} または {mode:"run",i}
 // 問題ごとに、記録に残っている解答を古い順に集める
 function ansHistory(){
@@ -1237,8 +1331,8 @@ function pastItems(){
     return (r.ans||[]).filter(a=>QUESTIONS[a[0]]&&(!only||!a[1])).map(a=>({q:QUESTIONS[a[0]],ok:!!a[1],pick:a[2],
       info:`<span class="${a[1]?"pass":"fail"}">${a[1]?"正解":"不正解"}</span>`}));
   }
-  const h=ansHistory(),cat=$("pCat").value,hide=$("pHideFixed").checked;
-  let items=QUESTIONS.filter(q=>{const s=data.stats[q.id];return s&&s.w>0&&(!cat||q.cat===cat)}).map(q=>{
+  const h=ansHistory(),cat=$("pCat").value,th=$("pTheme").value,hide=$("pHideFixed").checked;
+  let items=QUESTIONS.filter(q=>{const s=data.stats[q.id];return s&&s.w>0&&(!cat||q.cat===cat)&&(!th||q.theme===th)}).map(q=>{
     const s=data.stats[q.id],hs=h[q.id]||[],last=hs[hs.length-1],lastWrong=[...hs].reverse().find(x=>!x.ok);
     return {q,s,last,lastWrong,ok:false,pick:lastWrong?lastWrong.pick:undefined};
   });
@@ -1271,10 +1365,58 @@ function renderPast(){
 }
 function openPast(p){P=p;renderPast();show("past")}
 function openRun(i){openPast({mode:"run",i})}
-$("mistakesBtn").onclick=()=>openPast({mode:"mistakes"});
-["pCat","pSort","pHideFixed","pOnlyWrong"].forEach(id=>$(id).addEventListener("change",()=>{renderPast()}));
+$("mistakesBtn").onclick=()=>{$("pTheme").value="";openPast({mode:"mistakes"})};
+["pCat","pTheme","pSort","pHideFixed","pOnlyWrong"].forEach(id=>$(id).addEventListener("change",()=>{renderPast()}));
 $("pRetryBtn").onclick=()=>{const qs=P.items.filter(x=>!x.ok).map(x=>x.q);if(qs.length)start(shuffle(qs))};
 $("pHomeBtn").onclick=$("pHomeBtn2").onclick=()=>{show("home");renderHome()};
+
+// ---------- 弱点の分析 ----------
+// 端末に保存されている成績だけから、その場で集計する（解くたびに新しくなる）
+// 間違えたときに選んだ答えを、サービス名などの言い方の違いをならしてまとめるための形にする
+function normPick(s){
+  return s.replace(/^(AWS|Amazon)\s+/,"").replace(/^Storage Gateway の\s*/,"").replace(/^(AWS|Amazon)\s+/,"")
+    .replace(/（[^）]*）/g,"").replace(/\s*(のみを使う|のみ|を有効にする|を使う|に変更する|に変える)$/,"").trim();
+}
+function analysis(){
+  const h=ansHistory();
+  const qstat=q=>{const s=data.stats[q.id];const hs=h[q.id]||[];const last=hs[hs.length-1];
+    return {q,s,hs,open:!!(s&&s.w>0&&!(last&&last.ok)),lastWrong:[...hs].reverse().find(x=>!x.ok)}};
+  const all=QUESTIONS.map(qstat);
+  const sum=xs=>{let r=0,w=0;xs.forEach(x=>{if(x.s){r+=x.s.r;w+=x.s.w}});return {r,w,n:r+w,p:r+w?pct(r,r+w):null}};
+  const cats=CATS.map(c=>({c,...sum(all.filter(x=>x.q.cat===c))}));
+  const themes=THEMES.map(t=>{const xs=all.filter(x=>x.q.theme===t.k);return {t,xs,open:xs.filter(x=>x.open),...sum(xs)}}).filter(x=>x.xs.length);
+  // よく選んでしまう答え（選んだ選択肢が記録されている解答だけ）
+  const picks=new Map();
+  all.forEach(x=>x.hs.forEach(a=>{if(a.ok||a.pick===undefined)return;const k=normPick(x.q.choices[a.pick]);const e=picks.get(k)||{k,n:0,qs:new Map()};e.n++;e.qs.set(x.q.id,x.q);picks.set(k,e)}));
+  return {all,cats,themes,picks:[...picks.values()].filter(e=>e.n>=2).sort((a,b)=>b.n-a.n).slice(0,8)};
+}
+function meter(p){return `<span class="meter"><i style="width:${p||0}%"></i></span>`}
+function renderAnalysis(){
+  const A=analysis();
+  const tot=A.cats.reduce((a,c)=>({r:a.r+c.r,n:a.n+c.n}),{r:0,n:0});
+  if(!tot.n){$("aLead").textContent="まだ記録がありません。問題を解くと、ここに分析が出ます。";["aCats","aThemes","aNotes"].forEach(id=>$(id).innerHTML="");$("aPicksCard").classList.add("hidden");return}
+  const wc=A.cats.filter(c=>c.n).sort((a,b)=>a.p-b.p)[0];
+  const wt=A.themes.filter(t=>t.n>=3).sort((a,b)=>a.p-b.p).slice(0,2);
+  const nOpen=A.all.filter(x=>x.open).length;
+  $("aLead").innerHTML=`通算の正答率は <b>${pct(tot.r,tot.n)}%</b>（${tot.r} / ${tot.n} 問）。`+
+    (wc?`分野ではいちばん低いのは<b>「${esc(wc.c)}」の ${wc.p}%</b>。`:"")+
+    (wt.length?`テーマでは${wt.map(t=>`「${esc(t.t.name)}」（${t.p}%）`).join("と")}が苦手です。`:"")+
+    `<br>間違えたままの問題は <b>${nOpen} 問</b>あります。`;
+  $("aCats").innerHTML=`<table><tr><th>分野</th><th class="num">解答数</th><th class="num">正答率</th></tr>${A.cats.map(c=>`<tr><td>${esc(c.c)}</td><td class="num">${c.n}</td><td class="num ${c.n&&c.p<72?"fail":""}">${c.n?c.p+"%":"—"}${meter(c.p)}</td></tr>`).join("")}</table><p class="small">72% 未満は赤で表示しています（合格の目安）。</p>`;
+  const ts=A.themes.filter(t=>t.n).sort((a,b)=>a.p-b.p||b.open.length-a.open.length);
+  $("aThemes").innerHTML=`<table><tr><th>テーマ</th><th class="num">解答数</th><th class="num">正答率</th><th class="num">間違えたまま</th></tr>${ts.map(t=>`<tr><td>${esc(t.t.name)}</td><td class="num">${t.n}</td><td class="num ${t.p<72?"fail":""}">${t.p}%${meter(t.p)}</td><td class="num">${t.open.length} 問</td></tr>`).join("")}</table>`;
+  $("aPicksCard").classList.toggle("hidden",!A.picks.length);
+  $("aPicks").innerHTML=A.picks.map(e=>`<div class="mini"><b>${esc(e.k)}</b> <span class="fail">${e.n} 回</span><div class="small">${[...e.qs.values()].map(q=>`${esc(q.text.length>34?q.text.slice(0,34)+"…":q.text)} → 正解は <b>${esc(q.choices[q.answer])}</b>`).join("<br>")}</div></div>`).join("");
+  $("aNotes").innerHTML=ts.filter(t=>t.t.notes||t.open.length).map(t=>`<details class="theme"><summary>${esc(t.t.name)}　<span class="small">正答率 ${t.p}%・間違えたまま ${t.open.length} 問</span></summary>
+    ${t.t.notes?`<div class="notes">${t.t.notes}</div>`:""}
+    ${t.open.length?`<h4 style="margin:12px 0 2px;font-size:.92rem">このテーマで間違えたままの問題（${t.open.length} 問）</h4>${t.open.map(x=>{const lw=x.lastWrong;const pk=lw&&lw.pick!==undefined?x.q.choices[lw.pick]:null;return `<div class="mini"><div class="qtext">${esc(x.q.text)}</div>正解：<b>${esc(x.q.choices[x.q.answer])}</b>${pk?`<br><span class="fail">あなたの解答：${esc(pk)}</span>`:""}</div>`}).join("")}
+    <div class="btns" style="margin-bottom:12px"><button class="primary" data-retry="${t.t.k}">この ${t.open.length} 問を解き直す</button><button data-list="${t.t.k}">解説つきで見る</button></div>`:`<p class="small">このテーマで間違えたままの問題はありません。</p>`}
+  </details>`).join("");
+  document.querySelectorAll("[data-retry]").forEach(b=>b.onclick=()=>{const t=A.themes.find(x=>x.t.k===b.dataset.retry);start(shuffle(t.open.map(x=>x.q)))});
+  document.querySelectorAll("[data-list]").forEach(b=>b.onclick=()=>{$("pCat").value="";$("pTheme").value=b.dataset.list;$("pHideFixed").checked=true;openPast({mode:"mistakes"})});
+}
+$("analysisBtn").onclick=()=>{renderAnalysis();show("analysis")};
+$("aHomeBtn").onclick=$("aHomeBtn2").onclick=()=>{show("home");renderHome()};
 
 // ---------- claude.ai での保存 ----------
 // claude.ai のページでは、成績をブラウザに加えて claude.ai のアカウント側（この人だけが読める場所）にも保存する。
