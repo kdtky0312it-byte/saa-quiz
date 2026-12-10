@@ -8,7 +8,8 @@
 :root{--bg:#f6f7f9;--card:#fff;--text:#1d2330;--muted:#677084;--line:#e2e5eb;--accent:#2563eb;--ok:#15803d;--okbg:#e9f7ee;--ng:#b91c1c;--ngbg:#fdecec}
 @media (prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1d2129;--text:#e6e9ef;--muted:#9aa3b5;--line:#2e3440;--accent:#6b9bff;--ok:#4ade80;--okbg:#16301f;--ng:#f87171;--ngbg:#3a1c1c}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;line-height:1.7}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;line-height:1.7}
 main{max-width:760px;margin:0 auto;padding:16px}
 h1{font-size:1.35rem;margin:8px 0 4px}
 h2{font-size:1.1rem;margin:0 0 12px}
@@ -16,13 +17,13 @@ h2{font-size:1.1rem;margin:0 0 12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
 label.row{display:flex;gap:10px;align-items:center;margin:6px 0}
 select,button{font:inherit}
-select{padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+select{max-width:100%;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
 button{cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:10px 16px}
 button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 button:disabled{opacity:.5;cursor:default}
 .choice:disabled{opacity:1;color:var(--text)}
 .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:2px 12px}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:2px 12px}
 .meta{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem;margin-bottom:8px}
 .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:14px}
 .bar>div{height:100%;background:var(--accent)}
@@ -66,9 +67,10 @@ details.theme[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8p
 .meter>i{display:block;height:100%;background:var(--accent)}
 .mini{border-top:1px solid var(--line);padding:8px 0;font-size:.9rem}
 .mini .qtext{font-size:.92rem;margin-bottom:4px}
-label.row.sel{flex-wrap:wrap;gap:4px 10px}
-label.row.sel .lbl{white-space:nowrap;min-width:5em}
-label.row.sel select{flex:1 1 220px;min-width:0;max-width:100%}
+/* 見出しと選択欄を 2 列のグリッドに置き、選択欄は残りの幅いっぱい（iPhone の Safari でも中身の長さで広がらないよう width を決める） */
+label.row.sel{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
+label.row.sel .lbl{white-space:nowrap}
+label.row.sel select{width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}
 .card{overflow-wrap:anywhere}
 th.num,td.num{white-space:nowrap}
 .card table{overflow-wrap:normal}
@@ -266,6 +268,7 @@ th.num,td.num{white-space:nowrap}
     <div class="btns"><button id="aHomeBtn2">ホームに戻る</button></div>
   </div>
 </section>
+<p class="small" style="text-align:center;margin:24px 0 8px">版 2026-12-10 23:28 / 6f3d30</p>
 </main>
 
 <script>
