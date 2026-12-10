@@ -55,7 +55,7 @@ textarea{width:100%;min-height:90px;font:13px/1.4 ui-monospace,Menlo,monospace;p
 .opts li.ok{background:var(--okbg);border-color:var(--ok)}
 .opts li.ng{background:var(--ngbg);border-color:var(--ng)}
 .opts li .mk{float:right;font-size:.8rem;font-weight:600;margin-left:8px}
-tr.run,tr.snap{cursor:pointer}tr.snap.cur td{background:var(--okbg)}.dlt{display:block;font-size:.75rem;font-weight:400;white-space:normal}tr.run:hover td{background:var(--bg)}
+tr.run,tr.snap{cursor:pointer}tr.lap td{background:var(--bg);font-weight:600;font-size:.85rem}tr.snap.cur td{background:var(--okbg)}.dlt{display:block;font-size:.75rem;font-weight:400;white-space:normal}tr.run:hover td{background:var(--bg)}
 details.theme{border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:0 12px}
 details.theme>summary{cursor:pointer;padding:10px 0;font-weight:600;list-style-position:inside}
 details.theme[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
@@ -105,7 +105,7 @@ th.num,td.num{white-space:nowrap}
     <label class="row sel"><span class="lbl">出題範囲</span>
       <select id="source">
         <option value="all">すべての問題</option>
-        <option value="unseen">まだ解いていない問題</option>
+        <option value="unseen">この周でまだ解いていない問題</option>
         <option value="weak">間違えたことのある問題</option>
       </select>
     </label>
@@ -240,7 +240,7 @@ th.num,td.num{white-space:nowrap}
     <h2>弱点の分析</h2>
     <p class="small" id="aWhen"></p>
     <p id="aLead"></p>
-    <div class="btns"><button class="primary hidden" id="aLatestBtn">最新の分析に戻る</button><button id="aHomeBtn">ホームに戻る</button></div>
+    <div class="btns"><button class="primary hidden" id="aLatestBtn">最新の分析に戻る</button><button class="hidden" id="aCurBtn"></button><button id="aHomeBtn">ホームに戻る</button></div>
   </div>
   <div class="card">
     <h2>分野別の正答率</h2>
@@ -263,12 +263,12 @@ th.num,td.num{white-space:nowrap}
   </div>
   <div class="card">
     <h2>分析の履歴</h2>
-    <p class="small">1 回分の問題を最後まで解き終えるたびに、その時点の分析を残しています（途中で中断した回の解答は、次に解き終えたときの分析に含まれます）。行を押すと、その時点の分析を表示します。</p>
+    <p class="small">全問を解き終えるたびに 1 周として、その周の分析を残しています（1 回の問題数や、途中で中断したかどうかは関係なく、解いた問題が全問そろった時点で 1 周です）。正答率はその周の解答だけで集計します。行を押すと、その周の分析を表示します。</p>
     <div id="aHist"></div>
     <div class="btns"><button id="aHomeBtn2">ホームに戻る</button></div>
   </div>
 </section>
-<p class="small" style="text-align:center;margin:24px 0 8px">版 2026-12-10 23:28 / 6f3d30</p>
+<p class="small" style="text-align:center;margin:24px 0 8px">版 2026-12-10 23:34 / 65ffee</p>
 </main>
 
 <script>
@@ -1186,11 +1186,11 @@ $("cats").innerHTML=CATS.map((c,i)=>{const n=QUESTIONS.filter(q=>q.cat===c).leng
 
 function pool(){
   const sel=new Set([...document.querySelectorAll(".catcb:checked")].map(e=>CATS[+e.value]));
-  const src=$("source").value;
+  const src=$("source").value,curSeen=src==="unseen"?laps().cur.seen:null;
   return QUESTIONS.filter(q=>{
     if(!sel.has(q.cat))return false;
     const s=data.stats[q.id];
-    if(src==="unseen")return !s;
+    if(src==="unseen")return !curSeen.has(q.id);
     if(src==="weak")return s&&s.w>0;
     return true;
   });
@@ -1211,22 +1211,21 @@ function renderHome(){
   updatePool();
   const runs=data.runs;
   const tq=runs.reduce((a,r)=>a+r.total,0),tc=runs.reduce((a,r)=>a+r.correct,0);
-  const seen=Object.keys(data.stats).length;
+  const L=laps(),N=QUESTIONS.length;
   $("totals").innerHTML=`
     <div><div class="n">${runs.length}</div><div class="l">実施回数</div></div>
     <div><div class="n">${tq?pct(tc,tq)+"%":"—"}</div><div class="l">通算正答率（${tc}/${tq}）</div></div>
-    <div><div class="n">${seen}/${QUESTIONS.length}</div><div class="l">解いた問題数</div></div>`;
+    <div><div class="n">${L.cur.no} 周目</div><div class="l">この周 ${L.cur.n}/${N} 問</div></div>`;
   // 分野別（問題ごとの通算）
   const rows=CATS.map(c=>{let r=0,w=0;QUESTIONS.filter(q=>q.cat===c).forEach(q=>{const s=data.stats[q.id];if(s){r+=s.r;w+=s.w}});return{c,r,w}});
   $("catStats").innerHTML=tq?`<table><tr><th>分野</th><th class="num">解答数</th><th class="num">正答率</th></tr>${rows.map(x=>`<tr><td>${esc(x.c)}</td><td class="num">${x.r+x.w}</td><td class="num">${x.r+x.w?pct(x.r,x.r+x.w)+"%":"—"}</td></tr>`).join("")}</table>`:"";
-  $("history").innerHTML=runs.length?`<table><tr><th>#</th><th>日時</th><th class="num">正解</th><th class="num">正答率</th><th>判定</th></tr>${runs.map((r,i)=>({r,i})).reverse().map(({r,i})=>{const p=pct(r.correct,r.total);return `<tr class="run" data-run="${i}"><td>${i+1}</td><td>${fmtDate(r.date)}</td><td class="num">${r.correct}/${r.total}</td><td class="num">${p}%</td><td class="${p>=72?"pass":"fail"}">${p>=72?"合格圏":"あと少し"}</td></tr>`}).join("")}</table><p class="small">合格の目安は正答率 72%（1000 点中 720 点）。行を押すと、その回の問題を振り返れます。</p>`:`<p class="small">まだ記録はありません。</p>`;
+  $("history").innerHTML=runs.length?`<table><tr><th>#</th><th>日時</th><th class="num">正解</th><th class="num">正答率</th><th>判定</th></tr>${runs.map((r,i)=>({r,i})).reverse().map(({r,i},k,arr)=>{const p=pct(r.correct,r.total),no=L.runLap[i],head=k===0||L.runLap[arr[k-1].i]!==no;const ld=L.done.find(l=>l.no===no);return (head?`<tr class="lap"><td colspan="5">${no} 周目${ld?`（全 ${N} 問を解き終え）`:`（途中・${L.cur.n} / ${N} 問）`}</td></tr>`:"")+`<tr class="run" data-run="${i}"><td>${i+1}</td><td>${fmtDate(r.date)}</td><td class="num">${r.correct}/${r.total}</td><td class="num">${p}%</td><td class="nw ${p>=72?"pass":"fail"}">${p>=72?"合格圏":"あと少し"}</td></tr>`}).join("")}</table><p class="small">合格の目安は正答率 72%（1000 点中 720 点）。行を押すと、その回の問題を振り返れます。</p>`:`<p class="small">まだ記録はありません。</p>`;
   document.querySelectorAll("tr.run").forEach(tr=>tr.onclick=()=>openRun(+tr.dataset.run));
   const nw=QUESTIONS.filter(q=>(data.stats[q.id]||{}).w>0).length;
   $("mistakeInfo").textContent=nw?`これまでに間違えた問題が ${nw} 問あります。問題文・正解・解説を、解かずに一覧で読み返せます。`:"まだ間違えた問題はありません。";
   $("mistakesBtn").disabled=!nw;
-  const snaps=snapshots();
-  $("anaInfo").textContent=snaps.length?`分野別・テーマ別の正答率、よく選んでしまう答え、苦手なテーマの覚えるポイントをまとめています。最新は第 ${snaps[snaps.length-1]+1} 回（${fmtDate(data.runs[snaps[snaps.length-1]].date)}）を解き終えた時点の分析です（履歴 ${snaps.length} 回分）。`:"1 回分の問題を最後まで解くたびに、成績から苦手な分野・テーマをまとめ、履歴に残します。";
-  $("analysisBtn").disabled=!snaps.length;
+  $("anaInfo").textContent=(L.done.length?`最新は ${L.done.length} 周目を解き終えた時点の分析です（履歴 ${L.done.length} 周分）。いまは ${L.cur.no} 周目で、${L.cur.n} / ${N} 問を解きました。`:`いまは 1 周目で、${L.cur.n} / ${N} 問を解きました（途中経過を見られます）。`)+`全 ${N} 問を解き終えるたびに、分野別・テーマ別の正答率、よく選んでしまう答え、苦手なテーマの覚えるポイントをまとめ、履歴に残します。`;
+  $("analysisBtn").disabled=!L.done.length&&!L.cur.n;
 }
 let resetArmed=false;
 $("resetBtn").onclick=()=>{
@@ -1237,7 +1236,7 @@ $("resetBtn").onclick=()=>{
 // ---------- 出題 ----------
 let S=null;
 function start(qs){
-  S={qs:qs.map(q=>({q,order:shuffle([0,1,2,3]),pick:null})),i:0,mode:$("mode").value};
+  S={qs:qs.map(q=>({q,order:shuffle([0,1,2,3]),pick:null})),i:0,mode:$("mode").value,lap:laps().cur.no};
   show("quiz");renderQ();
 }
 // 本番形式：SAA-C03 の分野の比率（30% / 26% / 24% / 20%）で 65 問
@@ -1271,7 +1270,7 @@ $("startBtn").onclick=()=>{
 function renderQ(){
   const it=S.qs[S.i],q=it.q;
   const done=S.qs.filter(x=>x.pick!==null);
-  $("qpos").textContent=`${S.i+1} / ${S.qs.length} 問`;
+  $("qpos").textContent=`${S.i+1} / ${S.qs.length} 問・${S.lap} 周目`;
   $("qscore").textContent=S.mode==="each"?`正解 ${done.filter(x=>x.pick===x.q.answer).length} / ${done.length}`:"";
   $("qbar").style.width=(S.i/S.qs.length*100)+"%";
   $("qcat").textContent=q.cat;
@@ -1319,8 +1318,8 @@ function finish(){
   $("rSummary").innerHTML=`${answered.length} 問中 ${correct} 問正解（第 ${data.runs.length} 回）。${p>=72?"合格の目安（72%）を超えています。":"合格の目安は 72% です。"}${prev?`<br>前回：${pct(prev.correct,prev.total)}%（${prev.correct}/${prev.total}）`:""}`;
   $("rCats").innerHTML=`<table><tr><th>分野</th><th class="num">正解</th><th class="num">正答率</th></tr>${Object.entries(byCat).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${v.c}/${v.t}</td><td class="num">${pct(v.c,v.t)}%</td></tr>`).join("")}</table>`;
   $("retryWrongBtn").disabled=correct===answered.length;
-  const done=answered.length===S.qs.length;
-  $("rAna").textContent=done?`弱点の分析を更新しました（分析の履歴：${snapshots().length} 回分）。`:`途中で終えたため、弱点の分析は更新していません。今回の解答は、次に最後まで解き終えたときの分析に含まれます。`;
+  const L=laps(),N=QUESTIONS.length,justDone=L.done.length&&L.done[L.done.length-1].to===data.runs.length-1;
+  $("rAna").innerHTML=justDone?`<b class="pass">${L.done[L.done.length-1].no} 周目（全 ${N} 問）を解き終えました。</b>弱点の分析を更新し、履歴に残しました。次の回から ${L.cur.no} 周目です。`:`<b>${L.cur.no} 周目</b>：${L.cur.n} / ${N} 問を解きました。あと ${N-L.cur.n} 問で ${L.cur.no} 周目の分析が履歴に残ります。`;
   renderReview();
   show("result");
 }
@@ -1400,61 +1399,79 @@ function normPick(s){
   return s.replace(/^(AWS|Amazon)\s+/,"").replace(/^Storage Gateway の\s*/,"").replace(/^(AWS|Amazon)\s+/,"")
     .replace(/（[^）]*）/g,"").replace(/\s*(のみを使う|のみ|を有効にする|を使う|に変更する|に変える)$/,"").trim();
 }
-// 分析の履歴：最後まで解き終えた回（done が 0 でない回。done を記録する前の古い回は解き終えたものとみなす）ごとに、
-// その回までの記録だけで分析を計算し直す。履歴を別に保存しないので、成績の引き継ぎや claude.ai 側の保存にもそのまま乗る
-function snapshots(){return data.runs.map((r,i)=>i).filter(i=>data.runs[i].done!==0)}
-function analysis(upto){
-  const runs=data.runs.slice(0,upto+1);
-  const st=recompute({runs,legacy:data.legacy}).stats;
-  const h=ansHistory(runs);
-  const qstat=q=>{const s=st[q.id];const hs=h[q.id]||[];const last=hs[hs.length-1];
-    return {q,s,hs,open:!!(s&&s.w>0&&!(last&&last.ok)),lastWrong:[...hs].reverse().find(x=>!x.ok)}};
+// ---------- 周（全問を解き終えるたびに 1 周） ----------
+// 実施記録を古い順にたどり、解いた問題が全問そろった回で 1 周を終える。次の回から次の周。
+// 分析の履歴は、解き終えた周ごとに実施記録から計算し直す（別に保存しないので、成績の引き継ぎや claude.ai 側の保存にもそのまま乗る）
+function laps(){
+  const N=QUESTIONS.length,done=[],runLap=[];
+  let cur={no:1,from:0,seen:new Set()};
+  data.runs.forEach((r,i)=>{
+    runLap[i]=cur.no;
+    (r.ans||[]).forEach(a=>cur.seen.add(a[0]));
+    if(cur.seen.size>=N){done.push({no:cur.no,from:cur.from,to:i,n:N,done:true});cur={no:cur.no+1,from:i+1,seen:new Set()}}
+  });
+  return {done,cur:{no:cur.no,from:cur.from,to:data.runs.length-1,n:cur.seen.size,seen:cur.seen,done:false},runLap};
+}
+// 周の分析：正答率などはその周の解答だけで、「間違えたまま」はその周の終わりまでのすべての記録で判定する
+function analysis(lap){
+  const lapRuns=data.runs.slice(lap.from,lap.to+1);
+  const st=recompute({runs:lapRuns,legacy:lap.no===1?data.legacy:{}}).stats;
+  const hAll=ansHistory(data.runs.slice(0,lap.to+1)),hLap=ansHistory(lapRuns);
+  const stAll=recompute({runs:data.runs.slice(0,lap.to+1),legacy:data.legacy}).stats;
+  const qstat=q=>{const s=st[q.id],sa=stAll[q.id];const hs=hAll[q.id]||[];const last=hs[hs.length-1];
+    return {q,s,hs,hl:hLap[q.id]||[],open:!!(sa&&sa.w>0&&!(last&&last.ok)),lastWrong:[...hs].reverse().find(x=>!x.ok)}};
   const all=QUESTIONS.map(qstat);
   const sum=xs=>{let r=0,w=0;xs.forEach(x=>{if(x.s){r+=x.s.r;w+=x.s.w}});return {r,w,n:r+w,p:r+w?pct(r,r+w):null}};
   const cats=CATS.map(c=>({c,...sum(all.filter(x=>x.q.cat===c))}));
   const themes=THEMES.map(t=>{const xs=all.filter(x=>x.q.theme===t.k);return {t,xs,open:xs.filter(x=>x.open),...sum(xs)}}).filter(x=>x.xs.length);
-  // よく選んでしまう答え（選んだ選択肢が記録されている解答だけ）
+  // よく選んでしまう答え（この周の解答のうち、選んだ選択肢が記録されているものだけ）
   const picks=new Map();
-  all.forEach(x=>x.hs.forEach(a=>{if(a.ok||a.pick===undefined)return;const k=normPick(x.q.choices[a.pick]);const e=picks.get(k)||{k,n:0,qs:new Map()};e.n++;e.qs.set(x.q.id,x.q);picks.set(k,e)}));
+  all.forEach(x=>x.hl.forEach(a=>{if(a.ok||a.pick===undefined)return;const k=normPick(x.q.choices[a.pick]);const e=picks.get(k)||{k,n:0,qs:new Map()};e.n++;e.qs.set(x.q.id,x.q);picks.set(k,e)}));
   const tot=cats.reduce((a,c)=>({r:a.r+c.r,n:a.n+c.n}),{r:0,n:0});tot.p=tot.n?pct(tot.r,tot.n):null;
-  return {upto,run:data.runs[upto],tot,nOpen:all.filter(x=>x.open).length,all,cats,themes,picks:[...picks.values()].filter(e=>e.n>=2).sort((a,b)=>b.n-a.n).slice(0,8)};
+  return {lap,tot,nOpen:all.filter(x=>x.open).length,all,cats,themes,picks:[...picks.values()].filter(e=>e.n>=2).sort((a,b)=>b.n-a.n).slice(0,8)};
 }
+function lapRange(l){const d1=fmtDate(data.runs[l.from].date).slice(5,10),d2=fmtDate(data.runs[l.to].date).slice(5,10);return `第 ${l.from+1}${l.to>l.from?`〜${l.to+1}`:""} 回・${d1}${d2!==d1?`〜${d2}`:""}`}
 function dlt(now,prev,unit,better){
   if(prev==null||now==null)return "";
-  const d=Math.round((now-prev)*10)/10;if(!d)return `<span class="dlt small">前回と同じ</span>`;
+  const d=Math.round((now-prev)*10)/10;if(!d)return `<span class="dlt small">前の周と同じ</span>`;
   const good=better==="up"?d>0:d<0;
-  return `<span class="dlt ${good?"pass":"fail"}">前回比 ${d>0?"+":""}${d}${unit}</span>`;
+  return `<span class="dlt ${good?"pass":"fail"}">前の周から ${d>0?"+":""}${d}${unit}</span>`;
 }
 function meter(p){return `<span class="meter"><i style="width:${p||0}%"></i></span>`}
-function renderAnalysis(i){
-  const snaps=snapshots();
-  if(!snaps.length){$("aWhen").textContent="";$("aLead").textContent="まだ最後まで解き終えた回がありません。1 回分の問題を最後まで解くと、ここに分析が出ます。";["aCats","aThemes","aNotes","aHist"].forEach(id=>$(id).innerHTML="");$("aPicksCard").classList.add("hidden");$("aLatestBtn").classList.add("hidden");return}
-  if(i==null||!snaps.includes(i))i=snaps[snaps.length-1];
-  const latest=i===snaps[snaps.length-1];
-  const A=analysis(i),pi=snaps[snaps.indexOf(i)-1],B=pi==null?null:analysis(pi);
+// 表示できる周：解き終えた周と、解いている途中の周（1 問以上解いていれば）
+function lapViews(){const L=laps();const v=[...L.done];if(L.cur.n&&L.cur.from<=L.cur.to)v.push(L.cur);return {L,v}}
+function renderAnalysis(no){
+  const {L,v}=lapViews(),N=QUESTIONS.length;
+  if(!v.length){$("aWhen").textContent="";$("aLead").textContent="まだ記録がありません。問題を解くと、ここに分析が出ます。";["aCats","aThemes","aNotes","aHist"].forEach(id=>$(id).innerHTML="");$("aPicksCard").classList.add("hidden");$("aLatestBtn").classList.add("hidden");return}
+  const def=L.done.length?L.done[L.done.length-1]:L.cur;
+  const lap=v.find(l=>l.no===no)||def;
+  const A=analysis(lap),prev=L.done.find(l=>l.no===lap.no-1),B=prev?analysis(prev):null;
+  const upToDate=lap.to===data.runs.length-1||lap===def;
+  $("aWhen").innerHTML=lap.done?`<b>${lap.no} 周目</b>（${lapRange(lap)}）を解き終えた時点の分析${lap===def?"（最新）":"（過去の分析）"}`+(L.cur.no>lap.no&&lap===def?`<br>いまは <b>${L.cur.no} 周目</b>（${L.cur.n} / ${N} 問）。${N} 問を解き終えると、${L.cur.no} 周目の分析が履歴に加わります。`:"")
+    :`<b>${lap.no} 周目の途中経過</b>（${lap.n} / ${N} 問・${lapRange(lap)}）。${N} 問を解き終えると、${lap.no} 周目の分析として履歴に残ります。`;
+  $("aLatestBtn").classList.toggle("hidden",lap===def);
+  $("aCurBtn").classList.toggle("hidden",!(L.done.length&&L.cur.n&&lap!==L.cur));
+  $("aCurBtn").textContent=`${L.cur.no} 周目の途中経過を見る`;
   const tot=A.tot;
-  $("aWhen").textContent=`第 ${i+1} 回（${fmtDate(A.run.date)}）を解き終えた時点の分析${latest?"（最新）":"（過去の分析）"}`;
-  $("aLatestBtn").classList.toggle("hidden",latest);
   const wc=A.cats.filter(c=>c.n).sort((a,b)=>a.p-b.p)[0];
   const wt=A.themes.filter(t=>t.n>=3).sort((a,b)=>a.p-b.p).slice(0,2);
-  const nOpen=A.nOpen;
-  $("aLead").innerHTML=`通算の正答率は <b>${pct(tot.r,tot.n)}%</b>（${tot.r} / ${tot.n} 問）。`+
+  $("aLead").innerHTML=`${lap.no} 周目の正答率は <b>${tot.p}%</b>（${tot.r} / ${tot.n} 問）。`+
     (wc?`分野ではいちばん低いのは<b>「${esc(wc.c)}」の ${wc.p}%</b>。`:"")+
     (wt.length?`テーマでは${wt.map(t=>`「${esc(t.t.name)}」（${t.p}%）`).join("と")}が苦手です。`:"")+
-    `<br>間違えたままの問題は <b>${nOpen} 問</b>あります。`+
-    (B?`<br><span class="small">前回の分析（第 ${pi+1} 回の時点）から：通算 ${(()=>{const d=Math.round((tot.p-B.tot.p)*10)/10;return `<span class="${d>=0?"pass":"fail"}">${d>0?"+":""}${d} ポイント</span>`})()}、間違えたまま ${(()=>{const d=nOpen-B.nOpen;return `<span class="${d<=0?"pass":"fail"}">${d>0?"+":""}${d} 問</span>`})()}</span>`:"");
-  $("aCats").innerHTML=`<table><tr><th>分野</th><th class="num">解答数</th><th class="num">正答率</th></tr>${A.cats.map(c=>`<tr><td>${esc(c.c)}</td><td class="num">${c.n}</td><td class="num ${c.n&&c.p<72?"fail":""}">${c.n?c.p+"%":"—"}${meter(c.p)}${B?dlt(c.p,B.cats.find(x=>x.c===c.c).p,"","up"):""}</td></tr>`).join("")}</table><p class="small">72% 未満は赤で表示しています（合格の目安）。</p>`;
+    `<br>間違えたままの問題は <b>${A.nOpen} 問</b>あります。`+
+    (B?`<br><span class="small">${prev.no} 周目から：正答率 ${(()=>{const d=Math.round((tot.p-B.tot.p)*10)/10;return `<span class="${d>=0?"pass":"fail"}">${d>0?"+":""}${d} ポイント</span>`})()}、間違えたまま ${(()=>{const d=A.nOpen-B.nOpen;return `<span class="${d<=0?"pass":"fail"}">${d>0?"+":""}${d} 問</span>`})()}</span>`:"");
+  $("aCats").innerHTML=`<table><tr><th>分野</th><th class="num">解答数</th><th class="num">正答率</th></tr>${A.cats.map(c=>`<tr><td>${esc(c.c)}</td><td class="num">${c.n}</td><td class="num ${c.n&&c.p<72?"fail":""}">${c.n?c.p+"%":"—"}${meter(c.p)}${B?dlt(c.p,B.cats.find(x=>x.c===c.c).p,"","up"):""}</td></tr>`).join("")}</table><p class="small">${lap.no} 周目の解答だけで集計しています。72% 未満は赤で表示しています（合格の目安）。</p>`;
   const ts=A.themes.filter(t=>t.n).sort((a,b)=>a.p-b.p||b.open.length-a.open.length);
   $("aThemes").innerHTML=`<table><tr><th>テーマ</th><th class="num">解答数</th><th class="num">正答率</th><th class="num">間違えた<br>まま</th></tr>${ts.map(t=>`<tr><td>${esc(t.t.name)}</td><td class="num">${t.n}</td><td class="num ${t.p<72?"fail":""}">${t.p}%${meter(t.p)}${B?dlt(t.p,(B.themes.find(x=>x.t.k===t.t.k)||{}).p,"","up"):""}</td><td class="num">${t.open.length} 問${B?dlt(t.open.length,(B.themes.find(x=>x.t.k===t.t.k)||{open:[]}).open.length," 問","down"):""}</td></tr>`).join("")}</table>`;
   $("aPicksCard").classList.toggle("hidden",!A.picks.length);
   $("aPicks").innerHTML=A.picks.map(e=>`<div class="mini"><b>${esc(e.k)}</b> <span class="fail">${e.n} 回</span><div class="small">${[...e.qs.values()].map(q=>`${esc(q.text.length>34?q.text.slice(0,34)+"…":q.text)} → 正解は <b>${esc(q.choices[q.answer])}</b>`).join("<br>")}</div></div>`).join("");
-  $("aNotes").innerHTML=ts.filter(t=>t.t.notes||t.open.length).map(t=>`<details class="theme"><summary>${esc(t.t.name)}　<span class="small">正答率 ${t.p}%・間違えたまま ${t.open.length} 問</span></summary>
+  $("aNotes").innerHTML=A.themes.filter(t=>t.t.notes||t.open.length).sort((a,b)=>(a.p??101)-(b.p??101)||b.open.length-a.open.length).map(t=>`<details class="theme"><summary>${esc(t.t.name)}　<span class="small">正答率 ${t.n?t.p+"%":"—"}・間違えたまま ${t.open.length} 問</span></summary>
     ${t.t.notes?`<div class="notes">${t.t.notes}</div>`:""}
     ${t.open.length?`<h4 style="margin:12px 0 2px;font-size:.92rem">このテーマで間違えたままの問題（${t.open.length} 問）</h4>${t.open.map(x=>{const lw=x.lastWrong;const pk=lw&&lw.pick!==undefined?x.q.choices[lw.pick]:null;return `<div class="mini"><div class="qtext">${esc(x.q.text)}</div>正解：<b>${esc(x.q.choices[x.q.answer])}</b>${pk?`<br><span class="fail">あなたの解答：${esc(pk)}</span>`:""}</div>`}).join("")}
-    ${latest?`<div class="btns" style="margin-bottom:12px"><button class="primary" data-retry="${t.t.k}">この ${t.open.length} 問を解き直す</button><button data-list="${t.t.k}">解説つきで見る</button></div>`:""}`:`<p class="small">このテーマで間違えたままの問題はありません。</p>`}
+    ${upToDate?`<div class="btns" style="margin-bottom:12px"><button class="primary" data-retry="${t.t.k}">この ${t.open.length} 問を解き直す</button><button data-list="${t.t.k}">解説つきで見る</button></div>`:""}`:`<p class="small">このテーマで間違えたままの問題はありません。</p>`}
   </details>`).join("");
-  const H=snaps.map(j=>{const X=analysis(j);const w=X.themes.filter(t=>t.n>=3).sort((a,b)=>a.p-b.p)[0];return {j,X,w}}).reverse();
-  $("aHist").innerHTML=`<table><tr><th>回</th><th class="num">通算</th><th class="num">間違えた<br>まま</th><th>いちばん苦手なテーマ</th></tr>${H.map(({j,X,w})=>`<tr class="snap${j===i?" cur":""}" data-snap="${j}"><td><span class="nw">第 ${j+1} 回</span><br><span class="small nw">${fmtDate(X.run.date).slice(5)}</span></td><td class="num">${X.tot.p}%</td><td class="num">${X.nOpen} 問</td><td>${w?`${esc(w.t.name)}（${w.p}%）`:"—"}</td></tr>`).join("")}</table>`;
+  const H=v.map(l=>{const X=analysis(l);const w=X.themes.filter(t=>t.n>=3).sort((a,b)=>a.p-b.p)[0];return {l,X,w}}).reverse();
+  $("aHist").innerHTML=`<table><tr><th>周</th><th class="num">正答率</th><th class="num">間違えた<br>まま</th><th>いちばん苦手なテーマ</th></tr>${H.map(({l,X,w})=>`<tr class="snap${l.no===lap.no?" cur":""}" data-snap="${l.no}"><td><span class="nw"><b>${l.no} 周目</b>${l.done?"":"（途中）"}</span><br><span class="small">${l.done?lapRange(l):`${l.n} / ${N} 問`}</span></td><td class="num">${X.tot.p}%</td><td class="num">${X.nOpen} 問</td><td>${w?`${esc(w.t.name)}（${w.p}%）`:"—"}</td></tr>`).join("")}</table>`;
   document.querySelectorAll("tr.snap").forEach(tr=>tr.onclick=()=>{renderAnalysis(+tr.dataset.snap);window.scrollTo(0,0)});
   document.querySelectorAll("[data-retry]").forEach(b=>b.onclick=()=>{const t=A.themes.find(x=>x.t.k===b.dataset.retry);start(shuffle(t.open.map(x=>x.q)))});
   document.querySelectorAll("[data-list]").forEach(b=>b.onclick=()=>{$("pCat").value="";$("pTheme").value=b.dataset.list;$("pHideFixed").checked=true;openPast({mode:"mistakes"})});
@@ -1462,6 +1479,7 @@ function renderAnalysis(i){
 function openAnalysis(){renderAnalysis();show("analysis")}
 $("analysisBtn").onclick=openAnalysis;
 $("aLatestBtn").onclick=()=>{renderAnalysis();window.scrollTo(0,0)};
+$("aCurBtn").onclick=()=>{renderAnalysis(laps().cur.no);window.scrollTo(0,0)};
 $("aHomeBtn").onclick=$("aHomeBtn2").onclick=()=>{show("home");renderHome()};
 
 // ---------- claude.ai での保存 ----------
